@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { Camera, Crown, Briefcase, Code2, Loader2, X } from 'lucide-react';
+import api from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import PhotoUploader from './PhotoUploader';
+import { ROLE_LABELS } from '../lib/icons';
+
+const ROLE_META = {
+  owner: { label: 'Owner / Founder', icon: Crown, color: '#f97316' },
+  cofounder: { label: 'Co-Founder', icon: Crown, color: '#ec4899' },
+  pm: { label: 'Project Manager', icon: Briefcase, color: '#fb923c' },
+  developer: { label: 'Developer Team', icon: Code2, color: '#f472b6' },
+};
+
+export default function TeamPhotosView({ team = [], onMemberUpdated }) {
+  const { user: currentUser, setUser } = useAuth();
+  const { addToast } = useToast();
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [editingMember, setEditingMember] = useState(null);
+  const [photoDraft, setPhotoDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState('');
+  const [titleDraft, setTitleDraft] = useState('');
+  const [specialtyDraft, setSpecialtyDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const canEditMember = (member) => {
+    if (!currentUser) return false;
+    if (member._id === currentUser._id) return true;
+    if (currentUser.role === 'owner' || currentUser.role === 'cofounder') return true;
+    if (currentUser.role === 'pm' && member.role !== 'owner' && member.role !== 'cofounder') return true;
+    return false;
+  };
+
+  const openEditor = (member) => {
+    setEditingMember(member);
+    setPhotoDraft(member.photoUrl || '');
+    setNameDraft(member.name || '');
+    setTitleDraft(member.title || '');
+    setSpecialtyDraft(member.specialty || '');
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!editingMember) return;
+    setSaving(true);
+    try {
+      const res = await api.patch(`/auth/team/${editingMember._id}/photo`, {
+        photoUrl: photoDraft,
+        name: nameDraft,
+        title: titleDraft,
+        specialty: specialtyDraft,
+      });
+      onMemberUpdated(res.data);
+      if (res.data._id === currentUser?._id) {
+        setUser(res.data);
+        localStorage.setItem('codepulse_user', JSON.stringify(res.data));
+      }
+      addToast(`Updated picture for ${res.data.name} (live on website)`);
+      setEditingMember(null);
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to update picture', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const filteredTeam =
+    roleFilter === 'all' ? team : team.filter((m) => m.role === roleFilter);
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-3d-admin font-display text-lg font-bold text-white">
+            Team & Leadership Pictures (Displayed Live on Website)
+          </h2>
+          <p className="text-xs text-pink-100/85">
+            {currentUser?.role === 'owner' || currentUser?.role === 'cofounder'
+              ? 'As Executive Leadership, you can add or change pictures for any Developer, Project Manager, Co-Founder, or Owner.'
+              : currentUser?.role === 'pm'
+                ? 'As Project Manager, you can add or change pictures for any existing Developer Team member or Project Manager.'
+                : 'Update your own developer picture and view the team roster.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'all', label: `All (${team.length})` },
+            { id: 'developer', label: `Developers (${team.filter((m) => m.role === 'developer').length})` },
+            { id: 'pm', label: `Project Managers (${team.filter((m) => m.role === 'pm').length})` },
+            { id: 'cofounder', label: `Co-Founders (${team.filter((m) => m.role === 'cofounder').length})` },
+            { id: 'owner', label: `Owners (${team.filter((m) => m.role === 'owner').length})` },
+          ].map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setRoleFilter(f.id)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                roleFilter === f.id
+                  ? 'btn-3d-pink-orange'
+                  : 'border border-pink-500/30 bg-[#1b0b16] text-pink-100 hover:border-orange-400/55 hover:text-white'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredTeam.map((member) => {
+          const meta = ROLE_META[member.role] || ROLE_META.developer;
+          const Icon = meta.icon;
+          const editable = canEditMember(member);
+          return (
+            <div key={member._id} className="clean-admin-card flex flex-col justify-between rounded-2xl p-5">
+              <div>
+                <div className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-pink-400/60 bg-[#26101f]">
+                    {member.photoUrl ? (
+                      <img
+                        src={member.photoUrl}
+                        alt={member.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-full w-full items-center justify-center font-display text-xl font-bold text-white"
+                        style={{ background: member.avatarColor || meta.color }}
+                      >
+                        {member.name?.charAt(0) || 'C'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                      style={{ background: `${meta.color}22`, color: meta.color }}
+                    >
+                      <Icon className="h-3 w-3" />
+                      {ROLE_LABELS[member.role] || member.role}
+                    </span>
+                    <h3 className="mt-1 truncate font-display text-base font-bold text-rose-50">
+                      {member.name}
+                    </h3>
+                    <div className="truncate text-xs text-pink-200/70">{member.title}</div>
+                  </div>
+                </div>
+
+                <div className="mt-3 rounded-xl border border-pink-500/15 bg-[#140811] px-3 py-2 text-[11px] text-pink-100/80">
+                  {member.specialty || 'Full-Spectrum Engineering'}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-pink-500/15 pt-3">
+                <span className="font-mono text-[11px] font-medium text-pink-100/85">
+                  {member.photoUrl ? 'Photo Live on Site' : 'No Photo Yet'}
+                </span>
+                {editable ? (
+                  <button
+                    onClick={() => openEditor(member)}
+                    className="btn-3d-pink-orange inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    {member.photoUrl ? 'Change Picture' : 'Add Picture'}
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-pink-100/70">View Only</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {editingMember && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setEditingMember(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel w-full max-w-md rounded-3xl p-6"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-mono text-[11px] uppercase text-orange-300">
+                  {ROLE_LABELS[editingMember.role]}
+                </div>
+                <h3 className="font-display text-xl font-bold text-rose-50">
+                  Update Picture & Profile
+                </h3>
+              </div>
+              <button
+                onClick={() => setEditingMember(null)}
+                className="text-pink-200 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="mt-4 space-y-3.5">
+              <PhotoUploader
+                value={photoDraft}
+                onChange={setPhotoDraft}
+                name={nameDraft}
+                label="Upload or Link Picture"
+              />
+              <div>
+                <label className="mb-1 block text-xs text-pink-200/75">Display Name</label>
+                <input
+                  required
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  className="w-full rounded-xl border border-pink-500/25 bg-[#140811] px-3.5 py-2 text-sm text-rose-50 outline-none focus:border-orange-400"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-pink-200/75">Title</label>
+                <input
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  className="w-full rounded-xl border border-pink-500/25 bg-[#140811] px-3.5 py-2 text-sm text-rose-50 outline-none focus:border-orange-400"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-pink-200/75">Specialty</label>
+                <input
+                  value={specialtyDraft}
+                  onChange={(e) => setSpecialtyDraft(e.target.value)}
+                  className="w-full rounded-xl border border-pink-500/25 bg-[#140811] px-3.5 py-2 text-sm text-rose-50 outline-none focus:border-orange-400"
+                />
+              </div>
+              <button
+                disabled={saving}
+                type="submit"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-orange-500 py-3 text-sm font-bold text-white shadow-lg shadow-pink-500/25 disabled:opacity-60"
+              >
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save & Publish to Website
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
