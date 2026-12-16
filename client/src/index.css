@@ -1,0 +1,453 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', sans-serif;
+    --font-sans: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 0.96875rem;
+    line-height: 1.6;
+    background: #050706;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* =========================================================
+   3D PREMIUM ANIMATIONS & TEXT DEPTH UTILITIES
+   ========================================================= */
+@keyframes pinkBlueDrift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -20px, 0) scale(1.06);
+  }
+}
+
+@keyframes floatSphere3D {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(14px, -22px, 0) rotate(8deg);
+  }
+}
+
+@keyframes logoPulseGlow {
+  0%, 100% {
+    box-shadow:
+      0 6px 20px -4px rgba(154, 230, 27, 0.45),
+      0 4px 14px -2px rgba(34, 197, 94, 0.3),
+      inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 10px 28px -2px rgba(154, 230, 27, 0.65),
+      0 6px 20px 0 rgba(74, 222, 128, 0.45),
+      inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+}
+
+.text-3d {
+  text-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.65),
+    0 4px 20px rgba(132, 204, 22, 0.14);
+}
+
+.text-3d-sm {
+  text-shadow:
+    0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.text-3d-admin {
+  text-shadow:
+    0 2px 0 rgba(16, 6, 14, 0.92),
+    0 6px 18px rgba(236, 72, 153, 0.28),
+    0 10px 24px rgba(249, 115, 22, 0.22);
+}
+
+.logo-3d,
+.logo-animated {
+  animation: logoPulseGlow 3.2s ease-in-out infinite;
+}
+
+.float-orb {
+  animation: floatSlow 12s ease-in-out infinite;
+}
+
+.sphere-3d {
+  animation: floatSphere3D 10s ease-in-out infinite;
+}
+
+@keyframes pulseAuroraSweep {
+  0% {
+    transform: translate3d(-4%, -2%, 0) rotate(-12deg) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) rotate(-6deg) scale(1.1);
+    opacity: 0.46;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-12deg) scale(1);
+    opacity: 0.28;
+  }
+}
+
+@keyframes orbitSpinSlow {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes gridScanBeam {
+  0% {
+    transform: translateY(-30%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(130%);
+    opacity: 0;
+  }
+}
+
+.aurora-sweep {
+  animation: pulseAuroraSweep 14s ease-in-out infinite;
+}
+
+.orbit-ring-slow {
+  animation: orbitSpinSlow 64s linear infinite;
+}
+
+.orbit-ring-reverse {
+  animation: orbitSpinSlow 84s linear infinite reverse;
+}
+
+@keyframes pulseWatermarkGentle {
+  0% {
+    opacity: 0.045;
+    transform: translate(-50%, -50%) translate(0px, -10px) scale(0.985);
+  }
+  25% {
+    opacity: 0.075;
+    transform: translate(-50%, -50%) translate(12px, 0px) scale(1);
+  }
+  50% {
+    opacity: 0.09;
+    transform: translate(-50%, -50%) translate(0px, 10px) scale(1.02);
+  }
+  75% {
+    opacity: 0.075;
+    transform: translate(-50%, -50%) translate(-12px, 0px) scale(1);
+  }
+  100% {
+    opacity: 0.045;
+    transform: translate(-50%, -50%) translate(0px, -10px) scale(0.985);
+  }
+}
+
+.pulse-watermark-light {
+  animation: pulseWatermarkGentle 11s ease-in-out infinite;
+}
+
+.grid-scan-beam {
+  animation: gridScanBeam 7s ease-in-out infinite;
+}
+
+/* =========================================================
+   PUBLIC WEBSITE: RED & BLUE ANIMATED OBSIDIAN CANVAS
+   ========================================================= */
+.website-bg {
+  background-color: #05070e;
+  background-image:
+    radial-gradient(at 82% 14%, rgba(59, 130, 246, 0.28) 0px, transparent 48%),
+    radial-gradient(at 14% 40%, rgba(239, 68, 68, 0.24) 0px, transparent 48%),
+    radial-gradient(at 84% 80%, rgba(244, 63, 94, 0.2) 0px, transparent 46%),
+    radial-gradient(at 22% 84%, rgba(37, 99, 235, 0.2) 0px, transparent 46%),
+    linear-gradient(155deg, #050712 0%, #0a0814 44%, #110710 74%, #050814 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 200% 200%;
+  animation: pinkBlueDrift 20s ease infinite;
+  color: #ffffff;
+}
+
+/* Subtle Red & Blue 3D Floor Grid */
+.perspective-grid-3d {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 68, 68, 0.14) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(780px) rotateX(68deg);
+  transform-origin: center bottom;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 20%, transparent 80%);
+}
+
+/* Public Website Sleek Dark Matte Cards */
+.gb-card {
+  background: linear-gradient(155deg, rgba(12, 16, 13, 0.94) 0%, rgba(15, 20, 14, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(163, 230, 53, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 20px 44px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(132, 204, 22, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.gb-card-hover {
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.gb-card-hover:hover {
+  transform: translateY(-5px);
+  border-color: rgba(163, 230, 53, 0.62);
+  box-shadow:
+    0 26px 56px -14px rgba(0, 0, 0, 0.9),
+    0 0 28px -6px rgba(132, 204, 22, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* About CodePulseAgency — True 3D Depth Cards */
+.about-stage-3d {
+  perspective: 1200px;
+}
+
+.about-card-3d {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(163, 230, 53, 0.12) 0%, transparent 44%),
+    radial-gradient(circle at 12% 90%, rgba(250, 204, 21, 0.08) 0%, transparent 45%),
+    linear-gradient(155deg, rgba(13, 18, 14, 0.96) 0%, rgba(8, 11, 9, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.26);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 30px 64px -18px rgba(0, 0, 0, 0.92),
+    0 12px 32px -12px rgba(132, 204, 22, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.72);
+  transform-style: preserve-3d;
+}
+
+.about-pillar-3d {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(163, 230, 53, 0.14) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(18, 25, 19, 0.95) 0%, rgba(9, 13, 10, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.24);
+  border-top-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 18px 36px -14px rgba(0, 0, 0, 0.88),
+    0 6px 16px -8px rgba(132, 204, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.78);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.about-pillar-3d:hover {
+  border-color: rgba(163, 230, 53, 0.65);
+  box-shadow:
+    0 28px 52px -16px rgba(0, 0, 0, 0.94),
+    0 12px 28px -8px rgba(132, 204, 22, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 rgba(101, 163, 13, 0.45);
+}
+
+.about-stat-3d {
+  background: linear-gradient(160deg, rgba(16, 22, 17, 0.95) 0%, rgba(9, 12, 10, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.25);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 24px -10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.75);
+}
+
+/* Role-Based Panels Cards — Creative 3D Background Design */
+.portal-card-3d {
+  position: relative;
+  border: 1px solid rgba(163, 230, 53, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.92),
+    0 10px 24px -10px rgba(132, 204, 22, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.8);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.portal-card-3d:hover {
+  border-color: rgba(163, 230, 53, 0.7);
+  box-shadow:
+    0 32px 58px -16px rgba(0, 0, 0, 0.95),
+    0 14px 32px -8px rgba(132, 204, 22, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -3px 0 rgba(163, 230, 53, 0.45);
+}
+
+.btn-3d-pink-blue {
+  background: linear-gradient(135deg, #a3e635 0%, #84cc16 60%, #65a30d 100%);
+  border: 1px solid rgba(217, 249, 157, 0.45);
+  box-shadow:
+    0 10px 26px -6px rgba(132, 204, 22, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  color: #060904;
+  font-weight: 700;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-3d-pink-blue:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 32px -6px rgba(163, 230, 53, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+/* =========================================================
+   ADMIN PANELS: 3D PINK & ORANGE PREMIUM COMBINATION
+   ========================================================= */
+.admin-bg {
+  background-color: #130611;
+  background-image:
+    radial-gradient(at 10% 8%, rgba(236, 72, 153, 0.22) 0px, transparent 48%),
+    radial-gradient(at 92% 12%, rgba(249, 115, 22, 0.2) 0px, transparent 46%),
+    radial-gradient(at 78% 88%, rgba(244, 114, 182, 0.16) 0px, transparent 52%),
+    radial-gradient(at 16% 88%, rgba(251, 146, 60, 0.14) 0px, transparent 50%),
+    linear-gradient(155deg, #170814 0%, #11060f 52%, #1c0b0a 100%);
+  color: #ffffff;
+}
+
+.glass-panel {
+  background: linear-gradient(155deg, rgba(46, 16, 38, 0.95), rgba(28, 11, 16, 0.98));
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(244, 114, 182, 0.36);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 28px 60px -16px rgba(0, 0, 0, 0.88),
+    0 0 36px -10px rgba(249, 115, 22, 0.26),
+    inset 0 1px 1px rgba(251, 146, 60, 0.2);
+}
+
+.clean-admin-card {
+  background: linear-gradient(160deg, rgba(42, 15, 34, 0.92), rgba(26, 10, 14, 0.96));
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 18px 40px -14px rgba(0, 0, 0, 0.78),
+    0 6px 20px -10px rgba(236, 72, 153, 0.18),
+    inset 0 1px 1px rgba(251, 146, 60, 0.16);
+  transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.clean-admin-card:hover {
+  border-color: rgba(251, 146, 60, 0.45);
+  box-shadow:
+    0 22px 46px -14px rgba(0, 0, 0, 0.85),
+    0 8px 24px -8px rgba(249, 115, 22, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18);
+}
+
+.btn-3d-pink-orange {
+  background: linear-gradient(135deg, #ec4899 0%, #f43f5e 45%, #f97316 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 10px 24px -6px rgba(236, 72, 153, 0.48),
+    0 4px 14px -4px rgba(249, 115, 22, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(18, 6, 14, 0.35);
+  color: #ffffff;
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-3d-pink-orange:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1.5px);
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #060906;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(163, 230, 53, 0.65), rgba(101, 163, 13, 0.75));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(163, 230, 53, 0.95), rgba(132, 204, 22, 0.95));
+}
