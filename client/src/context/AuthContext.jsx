@@ -22,7 +22,9 @@ export function AuthProvider({ children }) {
         setUser(res.data.user);
         localStorage.setItem('codepulse_user', JSON.stringify(res.data.user));
       })
-      .catch(() => {
+      .catch((err) => {
+        // Only a rejected login signs the user out, not a temporary server or database problem
+        if (err.response?.status !== 401) return;
         localStorage.removeItem('codepulse_token');
         localStorage.removeItem('codepulse_user');
         setUser(null);

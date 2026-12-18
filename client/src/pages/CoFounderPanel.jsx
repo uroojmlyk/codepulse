@@ -33,7 +33,7 @@ import ExecutiveAssignmentView from '../components/ExecutiveAssignmentView';
 import SourceFileReviewView from '../components/SourceFileReviewView';
 import InvoicesBankView from '../components/InvoicesBankView';
 import InstructionsHub from '../components/InstructionsHub';
-import { ServiceIcon } from '../lib/icons';
+import { ServiceIcon, getServiceImage } from '../lib/icons';
 
 const PROJECT_STATUSES = ['Discovery', 'In Progress', 'Review', 'Completed', 'On Hold'];
 const LEAD_STATUSES = ['New', 'Qualified', 'Proposal Sent', 'Converted', 'Archived'];
@@ -52,7 +52,7 @@ const EMPTY_USER = {
 
 const EMPTY_PORTFOLIO = {
   title: '',
-  domain: 'AI Agents & Automation',
+  domain: 'Game Development',
   metric: 'Production Ready',
   projectCost: '$12,000',
   image: '/images/portfolio-ai.jpg',
@@ -69,6 +69,7 @@ const EMPTY_SERVICE = {
   startingPrice: 3500,
   timeline: '2-4 Weeks',
   icon: 'Cpu',
+  image: '/images/service-cloud.svg',
   accentColor: '#f472b6',
   deliverablesText: 'Architecture Spec, Production Build, QA Suite',
   techStackText: 'Node.js, React, Python, MongoDB',
@@ -225,6 +226,7 @@ export default function CoFounderPanel() {
   };
 
   const deleteUser = async (id) => {
+    if (!window.confirm('Remove this member from the team? This cannot be undone.')) return;
     try {
       await api.delete(`/admin/users/${id}`);
       setUsers((prev) => prev.filter((u) => u._id !== id));
@@ -281,6 +283,7 @@ export default function CoFounderPanel() {
       startingPrice: srv.startingPrice ?? 3500,
       timeline: srv.timeline || '2-4 Weeks',
       icon: srv.icon || 'Cpu',
+      image: srv.image || getServiceImage(srv),
       accentColor: srv.accentColor || '#f472b6',
       deliverablesText: (srv.deliverables || []).join(', '),
       techStackText: (srv.techStack || []).join(', '),
@@ -300,6 +303,7 @@ export default function CoFounderPanel() {
         startingPrice: Number(serviceForm.startingPrice),
         timeline: serviceForm.timeline,
         icon: serviceForm.icon,
+        image: serviceForm.image,
         accentColor: serviceForm.accentColor,
         deliverables: serviceForm.deliverablesText.split(',').map((s) => s.trim()).filter(Boolean),
         techStack: serviceForm.techStackText.split(',').map((s) => s.trim()).filter(Boolean),
@@ -338,6 +342,7 @@ export default function CoFounderPanel() {
   };
 
   const deleteService = async (id) => {
+    if (!window.confirm('Delete this service from the website? This cannot be undone.')) return;
     try {
       await api.delete(`/services/${id}`);
       setServices((prev) => prev.filter((s) => s._id !== id));
@@ -415,6 +420,7 @@ export default function CoFounderPanel() {
   };
 
   const deletePortfolio = async (id) => {
+    if (!window.confirm('Delete this portfolio project from the website? This cannot be undone.')) return;
     try {
       await api.delete(`/portfolio/${id}`);
       setPortfolios((prev) => prev.filter((p) => p._id !== id));
@@ -425,6 +431,11 @@ export default function CoFounderPanel() {
   };
 
   const kpis = overview?.kpis || {};
+  const monthly = overview?.monthlyRevenue || [];
+  const maxRev = Math.max(
+    ...monthly.map((m) => Math.max(m.revenue || 0, m.profit || 0, m.developerCost || 0, m.pmCost || 0)),
+    50000
+  );
   const byCat = overview?.revenueByCategory || [];
   const maxCat = Math.max(...byCat.map((c) => c.value), 10000);
   const openTasksCount = tasks.filter((t) => t.status !== 'Done').length;
@@ -472,7 +483,7 @@ export default function CoFounderPanel() {
             onClick={openCreateService}
             className="btn-3d-pink-orange flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="w-4 h-4" />
             Add Service
           </button>
         ) : activeTab === 'portfolio' ? (
@@ -480,7 +491,7 @@ export default function CoFounderPanel() {
             onClick={openCreatePortfolio}
             className="btn-3d-pink-orange flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="w-4 h-4" />
             Add Portfolio Item
           </button>
         ) : activeTab === 'team' ? (
@@ -488,14 +499,14 @@ export default function CoFounderPanel() {
             onClick={openCreateUser}
             className="btn-3d-pink-orange flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
           >
-            <UserPlus className="h-4 w-4" />
+            <UserPlus className="w-4 h-4" />
             Onboard Member
           </button>
         ) : null
       }
     >
       {/* Co-Founder KPI Strip */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:gap-4 lg:grid-cols-4">
         {[
           {
             label: 'Active Pipeline Value',
@@ -524,17 +535,17 @@ export default function CoFounderPanel() {
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.label} className="clean-admin-card rounded-2xl p-5">
-              <div className="flex items-center justify-between">
+            <div key={kpi.label} className="clean-admin-card rounded-2xl p-3.5 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-semibold text-pink-100/85">{kpi.label}</span>
                 <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+                  className="flex items-center justify-center rounded-lg h-7 w-7 shrink-0 sm:h-8 sm:w-8"
                   style={{ background: `${kpi.color}24` }}
                 >
-                  <Icon className="h-4 w-4" style={{ color: kpi.color }} />
+                  <Icon className="w-4 h-4" style={{ color: kpi.color }} />
                 </div>
               </div>
-              <div className="text-3d-admin mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+              <div className="mt-2 text-xl font-bold text-white break-words text-3d-admin font-display sm:text-3xl">
                 {kpi.value}
               </div>
             </div>
@@ -543,8 +554,8 @@ export default function CoFounderPanel() {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center text-sm font-medium text-pink-100">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-pink-400" />
+        <div className="flex items-center justify-center h-64 text-sm font-medium text-pink-100">
+          <Loader2 className="w-5 h-5 mr-2 text-pink-400 animate-spin" />
           Loading Co-Founder command suite...
         </div>
       ) : (
@@ -552,15 +563,15 @@ export default function CoFounderPanel() {
           {/* TAB 1: COMMAND OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="grid gap-6 lg:grid-cols-12">
-              <div className="clean-admin-card rounded-3xl p-6 lg:col-span-6">
+              <div className="p-6 clean-admin-card rounded-3xl lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-3d-admin font-display text-lg font-bold text-white">
+                    <h3 className="text-lg font-bold text-white text-3d-admin font-display">
                       Pipeline by Service Domain
                     </h3>
                     <p className="text-xs text-pink-100/80">Live engineering contract allocation</p>
                   </div>
-                  <span className="rounded-full bg-gradient-to-r from-pink-500/25 to-orange-500/25 px-3 py-1 font-mono text-xs font-semibold text-orange-200 ring-1 ring-orange-400/40">
+                  <span className="px-3 py-1 font-mono text-xs font-semibold text-orange-200 rounded-full bg-gradient-to-r from-pink-500/25 to-orange-500/25 ring-1 ring-orange-400/40">
                     {projects.length} Contracts
                   </span>
                 </div>
@@ -571,7 +582,7 @@ export default function CoFounderPanel() {
                       const pct = Math.round((item.value / maxCat) * 100);
                       return (
                         <div key={item.category}>
-                          <div className="mb-1 flex justify-between text-xs">
+                          <div className="flex justify-between mb-1 text-xs">
                             <span className="font-semibold text-white">{item.category}</span>
                             <span className="font-mono font-semibold text-orange-200">
                               ${Number(item.value).toLocaleString()}
@@ -587,37 +598,37 @@ export default function CoFounderPanel() {
                       );
                     })
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-pink-500/30 p-6 text-center text-xs text-pink-100/80">
+                    <div className="p-6 text-xs text-center border border-dashed rounded-2xl border-pink-500/30 text-pink-100/80">
                       No active contract pipeline yet. Convert a lead or launch a project in Delivery & Leads.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="clean-admin-card rounded-3xl p-6 lg:col-span-6">
-                <h3 className="text-3d-admin font-display text-lg font-bold text-white">
+              <div className="p-6 clean-admin-card rounded-3xl lg:col-span-6">
+                <h3 className="text-lg font-bold text-white text-3d-admin font-display">
                   Studio Operations Snapshot
                 </h3>
                 <p className="text-xs text-pink-100/80">Real-time health across CMS & Sprint execution</p>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 mt-5 sm:grid-cols-2">
                   <div className="rounded-2xl border border-pink-500/25 bg-[#140811] p-4">
                     <div className="font-mono text-[11px] uppercase text-pink-200">Live Website Services</div>
-                    <div className="mt-1 font-display text-2xl font-bold text-white">
+                    <div className="mt-1 text-2xl font-bold text-white font-display">
                       {services.filter((s) => s.active).length} / {services.length}
                     </div>
                     <div className="mt-1 text-xs text-orange-200">Synced directly to homepage</div>
                   </div>
                   <div className="rounded-2xl border border-pink-500/25 bg-[#140811] p-4">
                     <div className="font-mono text-[11px] uppercase text-pink-200">Live Portfolio Works</div>
-                    <div className="mt-1 font-display text-2xl font-bold text-white">
+                    <div className="mt-1 text-2xl font-bold text-white font-display">
                       {portfolios.filter((p) => p.active).length} / {portfolios.length}
                     </div>
                     <div className="mt-1 text-xs text-orange-200">Category tabs auto-grouped</div>
                   </div>
                   <div className="rounded-2xl border border-pink-500/25 bg-[#140811] p-4">
                     <div className="font-mono text-[11px] uppercase text-pink-200">Logged Sprint Hours</div>
-                    <div className="mt-1 font-display text-2xl font-bold text-white">
+                    <div className="mt-1 text-2xl font-bold text-white font-display">
                       {kpis.totalLoggedHours || 0}h
                     </div>
                     <div className="mt-1 text-xs text-orange-200">
@@ -625,20 +636,22 @@ export default function CoFounderPanel() {
                     </div>
                   </div>
                   <div className="rounded-2xl border border-pink-500/25 bg-[#140811] p-4">
-                    <div className="font-mono text-[11px] uppercase text-pink-200">Collected Revenue</div>
-                    <div className="mt-1 font-display text-2xl font-bold text-white">
-                      ${Number(kpis.totalCollected || 0).toLocaleString()}
+                    <div className="font-mono text-[11px] uppercase text-pink-200">Collected Revenue / Net Profit</div>
+                    <div className="mt-1 text-xl font-bold text-white font-display">
+                      ${Number(kpis.totalCollected || 0).toLocaleString()} <span className="text-amber-300">/ ${Number(kpis.netProfit || 0).toLocaleString()}</span>
                     </div>
-                    <div className="mt-1 text-xs text-orange-200">Across active engagements</div>
+                    <div className="mt-1 text-xs text-orange-200">
+                      Dev Cost: ${Number(kpis.totalDeveloperCost || 0).toLocaleString()} • PM Cost: ${Number(kpis.totalPmCost || 0).toLocaleString()}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="clean-admin-card rounded-3xl p-6 lg:col-span-12">
-                <h3 className="text-3d-admin font-display text-lg font-bold text-white">
+              <div className="p-6 clean-admin-card rounded-3xl lg:col-span-12">
+                <h3 className="text-lg font-bold text-white text-3d-admin font-display">
                   Live Studio Activity & Audit Feed
                 </h3>
-                <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 mt-4 md:grid-cols-2 lg:grid-cols-3">
                   {(overview?.activities || []).length > 0 ? (
                     (overview?.activities || []).map((act) => (
                       <div
@@ -659,7 +672,7 @@ export default function CoFounderPanel() {
                       </div>
                     ))
                   ) : (
-                    <div className="col-span-full rounded-2xl border border-dashed border-pink-500/25 p-6 text-center text-xs text-pink-100/80">
+                    <div className="p-6 text-xs text-center border border-dashed col-span-full rounded-2xl border-pink-500/25 text-pink-100/80">
                       No recent activity logged yet.
                     </div>
                   )}
@@ -675,13 +688,23 @@ export default function CoFounderPanel() {
               tasks={tasks}
               leads={leads}
               team={users}
+              onProjectCreated={(newProj) => setProjects((prev) => [newProj, ...prev])}
               onProjectUpdated={(updated) =>
                 setProjects((prev) => prev.map((p) => (p._id === updated._id ? updated : p)))
               }
+              onProjectDeleted={(id) => {
+                setProjects((prev) => prev.filter((p) => p._id !== id));
+                setTasks((prev) => prev.filter((tk) => tk.projectId !== id));
+              }}
               onTaskCreated={(newTask) => setTasks((prev) => [newTask, ...prev])}
+              onTaskUpdated={(updated) =>
+                setTasks((prev) => prev.map((tk) => (tk._id === updated._id ? updated : tk)))
+              }
+              onTaskDeleted={(id) => setTasks((prev) => prev.filter((tk) => tk._id !== id))}
               onLeadUpdated={(updated) =>
                 setLeads((prev) => prev.map((l) => (l._id === updated._id ? updated : l)))
               }
+              onLeadDeleted={(id) => setLeads((prev) => prev.filter((l) => l._id !== id))}
             />
           )}
 
@@ -692,6 +715,9 @@ export default function CoFounderPanel() {
               onDeliverableUpdated={(updated) =>
                 setDeliverables((prev) => prev.map((d) => (d._id === updated._id ? updated : d)))
               }
+              onDeliverableDeleted={(id) =>
+                setDeliverables((prev) => prev.filter((d) => d._id !== id))
+              }
             />
           )}
 
@@ -700,8 +726,17 @@ export default function CoFounderPanel() {
             <InvoicesBankView
               invoices={invoices}
               bankDetails={bankDetails}
+              team={users}
+              projects={projects}
+              tasks={tasks}
+              onInvoiceCreated={(created) =>
+                setInvoices((prev) => [created, ...prev])
+              }
               onInvoiceUpdated={(updated) =>
                 setInvoices((prev) => prev.map((inv) => (inv._id === updated._id ? updated : inv)))
+              }
+              onInvoiceDeleted={(id) =>
+                setInvoices((prev) => prev.filter((inv) => inv._id !== id))
               }
               onBankUpdated={setBankDetails}
             />
@@ -717,6 +752,9 @@ export default function CoFounderPanel() {
               onMessageUpdated={(updated) =>
                 setMessages((prev) => prev.map((m) => (m._id === updated._id ? updated : m)))
               }
+              onMessageDeleted={(id) =>
+                setMessages((prev) => prev.filter((m) => m._id !== id))
+              }
             />
           )}
 
@@ -724,12 +762,12 @@ export default function CoFounderPanel() {
           {activeTab === 'portfolio' && (
             <div className="grid gap-5 md:grid-cols-2">
               {portfolios.map((item) => (
-                <div key={item._id} className="clean-admin-card overflow-hidden rounded-2xl">
-                  <div className="relative h-40 w-full overflow-hidden border-b border-pink-500/25">
+                <div key={item._id} className="overflow-hidden clean-admin-card rounded-2xl">
+                  <div className="relative w-full h-40 overflow-hidden border-b border-pink-500/25">
                     <img
                       src={item.image || '/images/portfolio-ai.jpg'}
                       alt={item.title}
-                      className="h-full w-full object-cover"
+                      className="object-cover w-full h-full"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#140811] via-[#140811]/45 to-transparent" />
                     <div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -754,9 +792,9 @@ export default function CoFounderPanel() {
                     </div>
                   </div>
                   <div className="p-5">
-                    <h3 className="text-3d-admin font-display text-lg font-bold text-white">{item.title}</h3>
+                    <h3 className="text-lg font-bold text-white text-3d-admin font-display">{item.title}</h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-pink-100/90">{item.summary}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-pink-500/15 pt-3">
+                    <div className="flex items-center justify-between pt-3 mt-4 border-t border-pink-500/15">
                       <div className="flex flex-wrap gap-1.5">
                         {(item.stack || []).slice(0, 4).map((tech) => (
                           <span
@@ -788,51 +826,54 @@ export default function CoFounderPanel() {
           {activeTab === 'services' && (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {services.map((srv) => (
-                <div key={srv._id} className="clean-admin-card flex flex-col justify-between rounded-2xl p-5">
+                <div key={srv._id} className="flex flex-col justify-between overflow-hidden clean-admin-card rounded-2xl">
                   <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="flex h-10 w-10 items-center justify-center rounded-xl"
-                          style={{ background: `${srv.accentColor}28` }}
-                        >
-                          <ServiceIcon
-                            name={srv.icon}
-                            className="h-5 w-5"
-                            style={{ color: srv.accentColor }}
-                          />
-                        </div>
-                        <div>
-                          <div className="text-3d-admin font-display text-base font-bold text-white">
-                            {srv.title}
-                          </div>
-                          <div className="font-mono text-[10px] font-medium text-pink-100/85">
-                            ${Number(srv.startingPrice).toLocaleString()} • {srv.timeline}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
+                    <div className="relative h-32 w-full overflow-hidden border-b border-pink-500/20 bg-[#140811]">
+                      <img
+                        src={getServiceImage(srv)}
+                        alt={srv.title}
+                        className="object-cover w-full h-full"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#140811] via-[#140811]/30 to-transparent" />
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
                         <button
                           onClick={() => openEditService(srv)}
-                          className="rounded-lg p-1.5 text-pink-200 hover:bg-orange-500/20 hover:text-orange-200"
-                          title="Edit Service"
+                          className="rounded-lg bg-[#140811]/90 p-1.5 text-orange-300 hover:bg-gradient-to-r hover:from-pink-500 hover:to-orange-500 hover:text-white"
+                          title="Edit Service & Cover Picture"
                         >
-                          <Edit3 className="h-4 w-4" />
+                          <Edit3 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => deleteService(srv._id)}
-                          className="rounded-lg p-1.5 text-pink-200 hover:bg-rose-500/20 hover:text-rose-200"
+                          className="rounded-lg bg-[#140811]/90 p-1.5 text-rose-300 hover:bg-rose-500 hover:text-white"
                           title="Delete Service"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                      </div>
+                      <div
+                        className="absolute bottom-2.5 left-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#140811]/90 backdrop-blur-sm"
+                      >
+                        <ServiceIcon
+                          name={srv.icon}
+                          className="h-4.5 w-4.5"
+                          style={{ color: srv.accentColor }}
+                        />
                       </div>
                     </div>
 
-                    <p className="mt-3 text-xs text-pink-100/90">{srv.tagline}</p>
+                    <div className="p-5 pb-0">
+                      <div className="text-base font-bold text-white text-3d-admin font-display">
+                        {srv.title}
+                      </div>
+                      <div className="font-mono text-[10px] font-medium text-pink-100/85">
+                        ${Number(srv.startingPrice).toLocaleString()} • {srv.timeline}
+                      </div>
+                      <p className="mt-2.5 text-xs text-pink-100/90">{srv.tagline}</p>
+                    </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-pink-500/15 pt-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-pink-500/15 px-5 py-3.5">
                     <span className="text-[11px] font-medium text-pink-100/80">{srv.category}</span>
                     <button
                       onClick={() => toggleServiceActive(srv)}
@@ -852,8 +893,8 @@ export default function CoFounderPanel() {
 
           {/* TAB 5: TEAM & ROLES */}
           {activeTab === 'team' && (
-            <div className="clean-admin-card overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto clean-admin-card rounded-2xl">
+              <table className="w-full text-xs text-left team-table">
                 <thead className="border-b border-pink-500/25 bg-[#140811] text-[11px] uppercase tracking-wider text-pink-100/85">
                   <tr>
                     <th className="px-5 py-3.5">Member</th>
@@ -870,14 +911,14 @@ export default function CoFounderPanel() {
                     const lockedOwner = isOwnerUser(u) && currentUser?.role !== 'owner';
                     return (
                       <tr key={u._id} className="hover:bg-pink-500/10">
-                        <td className="px-5 py-3.5">
+                        <td data-label="member" className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-pink-400/60 bg-[#120710]">
                               {u.photoUrl ? (
-                                <img src={u.photoUrl} alt={u.name} className="h-full w-full object-cover" />
+                                <img src={u.photoUrl} alt={u.name} className="object-cover w-full h-full" />
                               ) : (
                                 <div
-                                  className="flex h-full w-full items-center justify-center text-xs font-bold text-white"
+                                  className="flex items-center justify-center w-full h-full text-xs font-bold text-white"
                                   style={{ background: u.avatarColor || 'linear-gradient(135deg, #ec4899, #f97316)' }}
                                 >
                                   {u.name?.charAt(0) || 'U'}
@@ -903,8 +944,8 @@ export default function CoFounderPanel() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5 text-pink-100/90">{u.specialty}</td>
-                        <td className="px-5 py-3.5">
+                        <td data-label="Specialty" className="px-5 py-3.5 text-pink-100/90">{u.specialty}</td>
+                        <td data-label="Role" className="px-5 py-3.5">
                           <select
                             disabled={isSelf || lockedOwner}
                             value={u.role}
@@ -919,8 +960,8 @@ export default function CoFounderPanel() {
                             {u.role === 'owner' && <option value="owner">Owner / Founder</option>}
                           </select>
                         </td>
-                        <td className="px-5 py-3.5 font-mono font-semibold text-orange-200">${u.hourlyRate}</td>
-                        <td className="px-5 py-3.5">
+                        <td data-label="Rate" className="px-5 py-3.5 font-mono font-semibold text-orange-200">${u.hourlyRate}</td>
+                        <td data-label="Status" className="px-5 py-3.5">
                           <button
                             disabled={isSelf || lockedOwner}
                             onClick={() =>
@@ -939,7 +980,7 @@ export default function CoFounderPanel() {
                             {u.status}
                           </button>
                         </td>
-                        <td className="px-5 py-3.5 text-right">
+                        <td data-label="actions" className="px-5 py-3.5 text-right">
                           {lockedOwner ? (
                             <span className="font-mono text-[10px] text-pink-200/75">Owner Protected</span>
                           ) : (
@@ -957,7 +998,7 @@ export default function CoFounderPanel() {
                                   className="rounded-lg p-1.5 text-pink-200 hover:bg-rose-500/20 hover:text-rose-200"
                                   title="Remove Member"
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               )}
                             </div>
@@ -978,6 +1019,9 @@ export default function CoFounderPanel() {
               onMemberUpdated={(updated) =>
                 setUsers((prev) => prev.map((m) => (m._id === updated._id ? updated : m)))
               }
+              onMemberDeleted={(id) =>
+                setUsers((prev) => prev.filter((m) => m._id !== id))
+              }
             />
           )}
         </>
@@ -986,7 +1030,7 @@ export default function CoFounderPanel() {
       {/* CREATE / EDIT USER MODAL */}
       {userModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setUserModalOpen(false)}
         >
           <div
@@ -994,11 +1038,11 @@ export default function CoFounderPanel() {
             className="glass-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-3d-admin font-display text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
                 {editingUserId ? 'Edit Team Member' : 'Onboard Team Member'}
               </h3>
               <button onClick={() => setUserModalOpen(false)} className="text-pink-200 hover:text-white">
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={saveUser} className="mt-4 space-y-3">
@@ -1072,9 +1116,9 @@ export default function CoFounderPanel() {
               <button
                 disabled={savingUser}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {savingUser && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingUser && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingUserId ? 'Save Changes' : 'Create Account'}
               </button>
             </form>
@@ -1085,7 +1129,7 @@ export default function CoFounderPanel() {
       {/* CREATE / EDIT SERVICE MODAL */}
       {serviceModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setServiceModalOpen(false)}
         >
           <div
@@ -1093,14 +1137,20 @@ export default function CoFounderPanel() {
             className="glass-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-3d-admin font-display text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
                 {editingServiceId ? 'Edit Agency Service' : 'Add Live Agency Service'}
               </h3>
               <button onClick={() => setServiceModalOpen(false)} className="text-pink-200 hover:text-white">
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={saveService} className="mt-4 space-y-3">
+              <PhotoUploader
+                value={serviceForm.image}
+                onChange={(val) => setServiceForm({ ...serviceForm, image: val })}
+                name={serviceForm.title || 'Service'}
+                label="Service Cover Picture (Upload or URL)"
+              />
               <input
                 required
                 placeholder="Service Title"
@@ -1172,9 +1222,9 @@ export default function CoFounderPanel() {
               <button
                 disabled={savingService}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {savingService && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingService && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingServiceId ? 'Save Service Changes' : 'Publish Service to Website'}
               </button>
             </form>
@@ -1185,7 +1235,7 @@ export default function CoFounderPanel() {
       {/* CREATE / EDIT PORTFOLIO MODAL */}
       {portfolioModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setPortfolioModalOpen(false)}
         >
           <div
@@ -1193,14 +1243,14 @@ export default function CoFounderPanel() {
             className="glass-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-3d-admin font-display text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
                 {editingPortfolioId ? 'Edit Portfolio Card' : 'Add Custom Portfolio Item'}
               </h3>
               <button
                 onClick={() => setPortfolioModalOpen(false)}
                 className="text-pink-200 hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={savePortfolio} className="mt-4 space-y-3">
@@ -1230,8 +1280,18 @@ export default function CoFounderPanel() {
                   <datalist id="cofounder-portfolio-categories">
                     {Array.from(
                       new Set([
-                        ...portfolios.map((p) => p.domain),
+                        'Game Development',
+                        'App Development',
+                        'Website Development',
+                        'UI/UX Design',
+                        'AutoCAD & 3D CAD',
+                        'AI Agents',
+                        'AI Automation',
+                        'Python Automation',
+                        'Trading Bots',
+                        'All IT & Cloud Solutions',
                         ...services.map((s) => s.title),
+                        ...portfolios.map((p) => p.domain),
                       ])
                     ).map((cat) => (
                       <option key={cat} value={cat} />
@@ -1274,9 +1334,9 @@ export default function CoFounderPanel() {
               <button
                 disabled={savingPortfolio}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {savingPortfolio && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingPortfolio && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingPortfolioId ? 'Save Portfolio Changes' : 'Publish to Website Portfolio'}
               </button>
             </form>

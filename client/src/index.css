@@ -17,9 +17,34 @@
     font-family: var(--font-sans);
     font-size: 0.96875rem;
     line-height: 1.6;
-    background: #03101d;
+    background: #050706;
     color: #ffffff;
     overflow-x: hidden;
+    overflow-wrap: break-word;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Cards and form fields inside grids may shrink below their content width.
+     Without this, long titles and dropdown options push the page wider than the phone. */
+  .grid > * {
+    min-width: 0;
+  }
+
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+  }
+
+  /* Icons keep their size next to long text */
+  svg.lucide {
+    flex-shrink: 0;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -68,29 +93,27 @@
 @keyframes logoPulseGlow {
   0%, 100% {
     box-shadow:
-      0 8px 24px -4px rgba(16, 185, 129, 0.55),
-      0 4px 16px -2px rgba(37, 99, 235, 0.52),
-      inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      0 6px 20px -4px rgba(154, 230, 27, 0.45),
+      0 4px 14px -2px rgba(34, 197, 94, 0.3),
+      inset 0 1px 1px rgba(255, 255, 255, 0.25);
   }
   50% {
     box-shadow:
-      0 12px 34px -2px rgba(16, 185, 129, 0.78),
-      0 6px 24px 0 rgba(56, 189, 248, 0.72),
-      inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      0 10px 28px -2px rgba(154, 230, 27, 0.65),
+      0 6px 20px 0 rgba(74, 222, 128, 0.45),
+      inset 0 1px 1px rgba(255, 255, 255, 0.4);
   }
 }
 
 .text-3d {
   text-shadow:
-    0 2px 0 rgba(2, 14, 24, 0.92),
-    0 6px 18px rgba(16, 185, 129, 0.34),
-    0 10px 28px rgba(29, 78, 216, 0.32);
+    0 2px 12px rgba(0, 0, 0, 0.65),
+    0 4px 20px rgba(132, 204, 22, 0.14);
 }
 
 .text-3d-sm {
   text-shadow:
-    0 1px 0 rgba(2, 14, 24, 0.85),
-    0 4px 14px rgba(16, 185, 129, 0.25);
+    0 1px 6px rgba(0, 0, 0, 0.6);
 }
 
 .text-3d-admin {
@@ -113,86 +136,249 @@
   animation: floatSphere3D 10s ease-in-out infinite;
 }
 
-/* =========================================================
-   PUBLIC WEBSITE: 3D ROYAL PINK & BLUE LUXURY CANVAS
-   ========================================================= */
-.website-bg {
-  background-color: #031321;
-  background-image:
-    radial-gradient(at 10% 10%, rgba(16, 185, 129, 0.36) 0px, transparent 48%),
-    radial-gradient(at 88% 12%, rgba(29, 78, 216, 0.45) 0px, transparent 50%),
-    radial-gradient(at 78% 72%, rgba(14, 116, 144, 0.32) 0px, transparent 52%),
-    radial-gradient(at 18% 82%, rgba(5, 150, 105, 0.34) 0px, transparent 50%),
-    linear-gradient(130deg, #020c18 0%, #05262e 34%, #061c3d 68%, #042929 100%);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 220% 220%;
-  animation: pinkBlueDrift 22s ease infinite;
-  color: #ffffff;
+@keyframes pulseAuroraSweep {
+  0% {
+    transform: translate3d(-4%, -2%, 0) rotate(-12deg) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) rotate(-6deg) scale(1.1);
+    opacity: 0.46;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) rotate(-12deg) scale(1);
+    opacity: 0.28;
+  }
 }
 
-/* 3D Perspective Floor Grid */
+@keyframes orbitSpinSlow {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes gridScanBeam {
+  0% {
+    transform: translateY(-30%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(130%);
+    opacity: 0;
+  }
+}
+
+.aurora-sweep {
+  animation: pulseAuroraSweep 14s ease-in-out infinite;
+}
+
+.orbit-ring-slow {
+  animation: orbitSpinSlow 64s linear infinite;
+}
+
+.orbit-ring-reverse {
+  animation: orbitSpinSlow 84s linear infinite reverse;
+}
+
+@keyframes pulseWatermarkGentle {
+  0% {
+    opacity: 0.045;
+    transform: translate(-50%, -50%) translate(0px, -10px) scale(0.985);
+  }
+  25% {
+    opacity: 0.075;
+    transform: translate(-50%, -50%) translate(12px, 0px) scale(1);
+  }
+  50% {
+    opacity: 0.09;
+    transform: translate(-50%, -50%) translate(0px, 10px) scale(1.02);
+  }
+  75% {
+    opacity: 0.075;
+    transform: translate(-50%, -50%) translate(-12px, 0px) scale(1);
+  }
+  100% {
+    opacity: 0.045;
+    transform: translate(-50%, -50%) translate(0px, -10px) scale(0.985);
+  }
+}
+
+.pulse-watermark-light {
+  animation: pulseWatermarkGentle 11s ease-in-out infinite;
+}
+
+.grid-scan-beam {
+  animation: gridScanBeam 7s ease-in-out infinite;
+}
+
+/* =========================================================
+   PUBLIC WEBSITE: RED & BLUE ANIMATED OBSIDIAN CANVAS
+   ========================================================= */
+.website-bg {
+  background-color: #05070e;
+  background-image:
+    radial-gradient(at 82% 14%, rgba(59, 130, 246, 0.28) 0px, transparent 48%),
+    radial-gradient(at 14% 40%, rgba(239, 68, 68, 0.24) 0px, transparent 48%),
+    radial-gradient(at 84% 80%, rgba(244, 63, 94, 0.2) 0px, transparent 46%),
+    radial-gradient(at 22% 84%, rgba(37, 99, 235, 0.2) 0px, transparent 46%),
+    linear-gradient(155deg, #050712 0%, #0a0814 44%, #110710 74%, #050814 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 200% 200%;
+  animation: pinkBlueDrift 20s ease infinite;
+  color: #ffffff;
+  overflow-x: clip;
+}
+
+/* Subtle Red & Blue 3D Floor Grid */
 .perspective-grid-3d {
   background-image:
-    linear-gradient(to right, rgba(52, 211, 153, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.16) 1px, transparent 1px);
+    linear-gradient(to right, rgba(59, 130, 246, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 68, 68, 0.14) 1px, transparent 1px);
   background-size: 64px 64px;
   transform: perspective(780px) rotateX(68deg);
   transform-origin: center bottom;
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 25%, transparent 80%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 25%, transparent 80%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 85%, black 20%, transparent 80%);
 }
 
-/* Public Website 3D Frosted Glass Cards */
+/* Public Website Sleek Dark Matte Cards */
 .gb-card {
-  background: linear-gradient(148deg, rgba(4, 28, 42, 0.9) 0%, rgba(5, 39, 54, 0.92) 52%, rgba(6, 26, 58, 0.92) 100%);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(52, 211, 153, 0.36);
-  border-top-color: rgba(255, 255, 255, 0.24);
+  background: linear-gradient(155deg, rgba(12, 16, 13, 0.94) 0%, rgba(15, 20, 14, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(163, 230, 53, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 24px 52px -14px rgba(2, 10, 22, 0.88),
-    0 12px 28px -10px rgba(16, 185, 129, 0.25),
-    0 0 0 1px rgba(56, 189, 248, 0.15),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    0 20px 44px -14px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(132, 204, 22, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: #ffffff;
 }
 
 .gb-card-hover {
   transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.34s ease,
-    box-shadow 0.34s ease;
-  transform-style: preserve-3d;
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .gb-card-hover:hover {
-  transform: perspective(1100px) translateY(-7px) rotateX(1.5deg);
-  border-color: rgba(56, 189, 248, 0.72);
+  transform: translateY(-5px);
+  border-color: rgba(163, 230, 53, 0.62);
   box-shadow:
-    0 32px 64px -14px rgba(2, 10, 22, 0.92),
-    0 16px 38px -10px rgba(16, 185, 129, 0.36),
-    0 0 28px -6px rgba(56, 189, 248, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    0 26px 56px -14px rgba(0, 0, 0, 0.9),
+    0 0 28px -6px rgba(132, 204, 22, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* About CodePulseAgency — True 3D Depth Cards */
+.about-stage-3d {
+  perspective: 1200px;
+}
+
+.about-card-3d {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(163, 230, 53, 0.12) 0%, transparent 44%),
+    radial-gradient(circle at 12% 90%, rgba(250, 204, 21, 0.08) 0%, transparent 45%),
+    linear-gradient(155deg, rgba(13, 18, 14, 0.96) 0%, rgba(8, 11, 9, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.26);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 30px 64px -18px rgba(0, 0, 0, 0.92),
+    0 12px 32px -12px rgba(132, 204, 22, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.72);
+  transform-style: preserve-3d;
+}
+
+.about-pillar-3d {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(163, 230, 53, 0.14) 0%, transparent 55%),
+    linear-gradient(155deg, rgba(18, 25, 19, 0.95) 0%, rgba(9, 13, 10, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.24);
+  border-top-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 18px 36px -14px rgba(0, 0, 0, 0.88),
+    0 6px 16px -8px rgba(132, 204, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.78);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.about-pillar-3d:hover {
+  border-color: rgba(163, 230, 53, 0.65);
+  box-shadow:
+    0 28px 52px -16px rgba(0, 0, 0, 0.94),
+    0 12px 28px -8px rgba(132, 204, 22, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 rgba(101, 163, 13, 0.45);
+}
+
+.about-stat-3d {
+  background: linear-gradient(160deg, rgba(16, 22, 17, 0.95) 0%, rgba(9, 12, 10, 0.98) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.25);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 24px -10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.75);
+}
+
+/* Role-Based Panels Cards — Creative 3D Background Design */
+.portal-card-3d {
+  position: relative;
+  border: 1px solid rgba(163, 230, 53, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.92),
+    0 10px 24px -10px rgba(132, 204, 22, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.8);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.portal-card-3d:hover {
+  border-color: rgba(163, 230, 53, 0.7);
+  box-shadow:
+    0 32px 58px -16px rgba(0, 0, 0, 0.95),
+    0 14px 32px -8px rgba(132, 204, 22, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -3px 0 rgba(163, 230, 53, 0.45);
 }
 
 .btn-3d-pink-blue {
-  background: linear-gradient(135deg, #10b981 0%, #0d9488 46%, #1d4ed8 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, #a3e635 0%, #84cc16 60%, #65a30d 100%);
+  border: 1px solid rgba(217, 249, 157, 0.45);
   box-shadow:
-    0 12px 28px -6px rgba(16, 185, 129, 0.48),
-    0 6px 16px -4px rgba(29, 78, 216, 0.5),
-    inset 0 1px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -3px 0 rgba(3, 18, 32, 0.38);
-  color: #ffffff;
+    0 10px 26px -6px rgba(132, 204, 22, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  color: #060904;
+  font-weight: 700;
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .btn-3d-pink-blue:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
   transform: translateY(-2px);
   box-shadow:
-    0 16px 34px -6px rgba(16, 185, 129, 0.62),
-    0 8px 22px -4px rgba(56, 189, 248, 0.52),
-    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    0 14px 32px -6px rgba(163, 230, 53, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
 }
 
 /* =========================================================
@@ -282,12 +468,101 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #031523;
+  background: #060906;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.72), rgba(29, 78, 216, 0.78));
+  background: linear-gradient(180deg, rgba(163, 230, 53, 0.65), rgba(101, 163, 13, 0.75));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.95), rgba(56, 189, 248, 0.95));
+  background: linear-gradient(180deg, rgba(163, 230, 53, 0.95), rgba(132, 204, 22, 0.95));
+}
+
+/* =========================================================
+   PHONES
+   ========================================================= */
+/* Every popup form stays inside the screen and scrolls */
+.glass-panel {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Team table: one card per member, so role, edit and delete are always reachable */
+@media (max-width: 767px) {
+  .team-table,
+  .team-table tbody {
+    display: block;
+  }
+
+  .team-table thead {
+    display: none;
+  }
+
+  .team-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .team-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .team-table td[data-label='member'],
+  .team-table td[data-label='Specialty'],
+  .team-table td[data-label='Role'],
+  .team-table td[data-label='actions'] {
+    grid-column: 1 / -1;
+  }
+
+  .team-table td:not([data-label='member']):not([data-label='actions'])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(251, 207, 232, 0.7);
+  }
+
+  .team-table select {
+    width: 100%;
+  }
+
+  .team-table td[data-label='actions'] button {
+    min-height: 2.25rem;
+  }
+}
+
+@media (max-width: 639px) {
+  /* iPhone Safari zooms the page when a field's text is smaller than 16px */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .glass-panel {
+    padding: 1.125rem;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

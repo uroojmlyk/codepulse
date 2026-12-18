@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   Briefcase,
   Camera,
   Code2,
@@ -53,6 +54,19 @@ export default function AdminLayout({
   const [nameDraft, setNameDraft] = useState('');
   const [titleDraft, setTitleDraft] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [saveProblem, setSaveProblem] = useState('');
+
+  // Warn right away when the live server has no database, because nothing can be saved then
+  useEffect(() => {
+    api
+      .get('/health')
+      .then((res) => {
+        setSaveProblem(
+          res.data.canSave === false ? res.data.problem || 'MongoDB is not connected' : ''
+        );
+      })
+      .catch(() => {});
+  }, []);
 
   const accent = ROLE_COLORS[user?.role] || '#f472b6';
 
@@ -121,7 +135,7 @@ export default function AdminLayout({
   ].filter((p) => p.roles.includes(user?.role));
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex flex-col justify-between min-h-full gap-6 p-4">
       <div>
         {/* 3D Brand Logo */}
         <Link
@@ -130,9 +144,9 @@ export default function AdminLayout({
         >
           <BrandLogo size="sm" variant="pinkOrange" />
           <div className="min-w-0">
-            <div className="text-3d-admin font-display text-sm font-bold text-white">
+            <div className="text-sm font-bold text-white text-3d-admin font-display">
               CodePulse{' '}
-              <span className="bg-gradient-to-r from-pink-300 to-orange-300 bg-clip-text text-transparent">
+              <span className="text-transparent bg-gradient-to-r from-pink-300 to-orange-300 bg-clip-text">
                 Studio
               </span>
             </div>
@@ -180,7 +194,7 @@ export default function AdminLayout({
                   <span className="flex items-center gap-2.5">
                     {Icon && (
                       <Icon
-                        className="h-4 w-4"
+                        className="w-4 h-4"
                         style={{ color: isActive ? '#fb923c' : '#f9a8d4' }}
                       />
                     )}
@@ -205,7 +219,7 @@ export default function AdminLayout({
 
         {/* Founder & Co-Founder Cross-Panel Switcher */}
         {panelSwitchers.length > 0 && (
-          <div className="mt-6 border-t border-pink-500/20 pt-5">
+          <div className="pt-5 mt-6 border-t border-pink-500/20">
             <div className="mb-2 px-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-pink-200/75">
               {t('admin_switch_panel')}
             </div>
@@ -235,7 +249,7 @@ export default function AdminLayout({
       </div>
 
       {/* Bottom Profile & Actions */}
-      <div className="space-y-3 border-t border-pink-500/20 pt-4">
+      <div className="pt-4 space-y-3 border-t border-pink-500/20">
         <div className="flex items-center gap-2 rounded-xl border border-pink-500/25 bg-[#1b0a16] px-3 py-2 font-mono text-[10px] font-medium text-pink-100">
           <Database className="h-3.5 w-3.5 text-orange-400" />
           {storageMode === 'mongodb' ? 'MongoDB Connected' : 'Local JSON Store'}
@@ -248,20 +262,20 @@ export default function AdminLayout({
         >
           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-pink-400/70 bg-[#140710]">
             {user?.photoUrl ? (
-              <img src={user.photoUrl} alt={user.name} className="h-full w-full object-cover" />
+              <img src={user.photoUrl} alt={user.name} className="object-cover w-full h-full" />
             ) : (
               <div
-                className="flex h-full w-full items-center justify-center text-xs font-bold text-white"
+                className="flex items-center justify-center w-full h-full text-xs font-bold text-white"
                 style={{ background: user?.avatarColor || 'linear-gradient(135deg, #ec4899, #f97316)' }}
               >
                 {user?.name?.charAt(0) || 'U'}
               </div>
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-xs font-bold text-white">{user?.name}</div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-bold text-white truncate">{user?.name}</div>
             <div className="flex items-center gap-1 text-[10px] font-medium text-orange-200">
-              <Camera className="h-3 w-3" />
+              <Camera className="w-3 h-3" />
               {user?.photoUrl ? 'Update My Photo' : 'Add My Picture'}
             </div>
           </div>
@@ -288,7 +302,7 @@ export default function AdminLayout({
   );
 
   return (
-    <div className="admin-bg flex min-h-screen text-white">
+    <div className="flex min-h-screen text-white admin-bg">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-pink-500/25 bg-[#150712]/95 shadow-2xl lg:block">
         <div className="sticky top-0 h-screen overflow-y-auto">
@@ -300,12 +314,12 @@ export default function AdminLayout({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-          <aside className="relative z-10 w-64 border-r border-pink-500/30 bg-[#150712]">
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain border-r border-pink-500/30 bg-[#150712]">
             <button
               onClick={() => setSidebarOpen(false)}
               className="absolute top-4 right-4 rounded-lg p-1.5 text-pink-200 hover:text-white"
             >
-              <X className="h-4 w-4" />
+              <X className="w-4 h-4" />
             </button>
             <SidebarContent />
           </aside>
@@ -313,26 +327,26 @@ export default function AdminLayout({
       )}
 
       {/* Main Workspace */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-pink-500/25 bg-[#170814]/90 px-4 py-4 shadow-lg backdrop-blur-xl sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+      <div className="flex flex-col flex-1 min-w-0">
+        <header className="sticky top-0 z-30 border-b border-pink-500/25 bg-[#170814]/95 px-3 py-3 shadow-lg backdrop-blur-xl sm:px-8 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex items-center min-w-0 gap-3">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="rounded-xl border border-pink-500/35 bg-[#230e1d] p-2 text-white lg:hidden"
+                className="shrink-0 rounded-xl border border-pink-500/35 bg-[#230e1d] p-2.5 text-white lg:hidden"
                 aria-label="Open menu"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="w-5 h-5" />
               </button>
-              <div>
-                <h1 className="text-3d-admin font-display text-xl font-bold text-white sm:text-2xl">
+              <div className="min-w-0">
+                <h1 className="text-base font-bold leading-tight text-white text-3d-admin font-display sm:text-2xl">
                   {title}
                 </h1>
-                <p className="text-xs font-medium text-pink-100/85">{subtitle}</p>
+                <p className="hidden text-xs font-medium text-pink-100/85 sm:block">{subtitle}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={toggleLang}
@@ -367,28 +381,41 @@ export default function AdminLayout({
           </div>
         </header>
 
+        {saveProblem && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 p-4 mx-4 mt-4 text-sm text-white border rounded-2xl border-rose-400/60 bg-rose-500/20 sm:mx-8"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+            <div className="min-w-0 break-words">
+              <div className="font-bold">Database not connected: changes cannot be saved</div>
+              <div className="mt-0.5 text-xs text-rose-100">{saveProblem}</div>
+            </div>
+          </div>
+        )}
+
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-8">{children}</main>
       </div>
 
       {/* Edit Own Profile & Picture Modal */}
       {photoModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setPhotoModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel w-full max-w-md rounded-3xl p-6"
+            className="w-full max-w-md p-6 glass-panel rounded-3xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-3d-admin font-display text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
                 My Profile & Website Picture
               </h3>
               <button
                 onClick={() => setPhotoModalOpen(false)}
                 className="text-pink-200 hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -400,7 +427,7 @@ export default function AdminLayout({
                 label="Upload Picture (Displayed on Website)"
               />
               <div>
-                <label className="mb-1 block text-xs font-medium text-pink-100">Display Name</label>
+                <label className="block mb-1 text-xs font-medium text-pink-100">Display Name</label>
                 <input
                   required
                   value={nameDraft}
@@ -409,7 +436,7 @@ export default function AdminLayout({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-pink-100">Role Title</label>
+                <label className="block mb-1 text-xs font-medium text-pink-100">Role Title</label>
                 <input
                   value={titleDraft}
                   onChange={(e) => setTitleDraft(e.target.value)}
@@ -419,9 +446,9 @@ export default function AdminLayout({
               <button
                 disabled={savingProfile}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                 Save & Publish Picture
               </button>
             </form>

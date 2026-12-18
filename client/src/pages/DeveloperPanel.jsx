@@ -5,17 +5,23 @@ import {
   CheckCircle2,
   Clock,
   Code2,
+  DollarSign,
+  Edit3,
   FileArchive,
   FolderGit2,
   GitBranch,
   Layers,
   Loader2,
+  Lock,
   MessageSquare,
   Search,
   Send,
   Timer,
+  Trash2,
   Upload,
+  Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +30,7 @@ import { useLang } from '../context/LanguageContext';
 import AdminLayout from '../components/AdminLayout';
 import TeamPhotosView from '../components/TeamPhotosView';
 import InstructionsHub from '../components/InstructionsHub';
+import { SlipViewerButton } from '../components/SlipAttachment';
 
 const COLUMNS = [
   { name: 'To Do', dot: '#fbcfe8' },
@@ -51,6 +58,7 @@ export default function DeveloperPanel() {
   const [team, setTeam] = useState([]);
   const [messages, setMessages] = useState([]);
   const [deliverables, setDeliverables] = useState([]);
+  const [mySlips, setMySlips] = useState([]);
   const [storageMode, setStorageMode] = useState('mongodb');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,16 +83,81 @@ export default function DeveloperPanel() {
   });
   const [submittingSrc, setSubmittingSrc] = useState(false);
 
+  // Project Update / Cancel / Delete Controls (Developer Team access)
+  const [editingProj, setEditingProj] = useState(null);
+  const [projForm, setProjForm] = useState({
+    title: '',
+    status: 'In Progress',
+    progress: 0,
+    deadline: '',
+    priority: 'High',
+    repoUrl: '',
+    summary: '',
+  });
+  const [savingProj, setSavingProj] = useState(false);
+
+  const openEditProject = (proj) => {
+    setEditingProj(proj);
+    setProjForm({
+      title: proj.title || '',
+      status: proj.status || 'In Progress',
+      progress: proj.progress ?? 0,
+      deadline: proj.deadline || '',
+      priority: proj.priority || 'High',
+      repoUrl: proj.repoUrl || '',
+      summary: proj.summary || '',
+    });
+  };
+
+  const quickUpdateProject = async (id, patch, msg = 'Project updated') => {
+    try {
+      const res = await api.patch(`/projects/${id}`, patch);
+      setProjects((prev) => prev.map((p) => (p._id === id ? res.data : p)));
+      addToast(msg);
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to update project', 'error');
+    }
+  };
+
+  const saveProjectEdit = async (e) => {
+    e.preventDefault();
+    if (!editingProj) return;
+    setSavingProj(true);
+    try {
+      const res = await api.patch(`/projects/${editingProj._id}`, projForm);
+      setProjects((prev) => prev.map((p) => (p._id === editingProj._id ? res.data : p)));
+      setEditingProj(null);
+      addToast('Project updated');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to save project update', 'error');
+    } finally {
+      setSavingProj(false);
+    }
+  };
+
+  const deleteProject = async (id) => {
+    if (!window.confirm('Delete this project and all of its tasks? This cannot be undone.')) return;
+    try {
+      await api.delete(`/projects/${id}`);
+      setProjects((prev) => prev.filter((p) => p._id !== id));
+      setTasks((prev) => prev.filter((tItem) => tItem.projectId !== id));
+      addToast('Project deleted');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to delete project', 'error');
+    }
+  };
+
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     try {
-      const [tRes, pRes, uRes, oRes, mRes, dRes] = await Promise.all([
+      const [tRes, pRes, uRes, oRes, mRes, dRes, slipRes] = await Promise.all([
         api.get('/tasks'),
         api.get('/projects'),
         api.get('/auth/team'),
         api.get('/admin/overview'),
         api.get('/messages'),
         api.get('/deliverables'),
+        api.get('/invoices/my-slips'),
       ]);
       setTasks(tRes.data);
       setProjects(pRes.data);
@@ -92,6 +165,7 @@ export default function DeveloperPanel() {
       setStorageMode(oRes.data.storageMode);
       setMessages(mRes.data);
       setDeliverables(dRes.data);
+      setMySlips(slipRes.data || []);
       if (pRes.data.length > 0) {
         setSrcForm((prev) => (prev.projectId ? prev : { ...prev, projectId: pRes.data[0]._id }));
       }
@@ -198,8 +272,8 @@ export default function DeveloperPanel() {
   const handleSourceFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      addToast('Max file upload size is 4MB. Use a repository/cloud URL for larger archives.', 'error');
+    if (file.size > 3 * 1024 * 1024) {
+      addToast('Max file upload size is 3MB. Use a repository/cloud URL for larger archives.', 'error');
       return;
     }
     const reader = new FileReader();
@@ -240,6 +314,8 @@ export default function DeveloperPanel() {
   };
 
   const myHours = visibleTasks.reduce((sum, tItem) => sum + (Number(tItem.loggedHours) || 0), 0);
+  const myDevBudgetTotal = visibleTasks.reduce((sum, tItem) => sum + (Number(tItem.devMilestoneAmount) || 0), 0);
+  const myPaidTotal = mySlips.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
   const completedCount = visibleTasks.filter((tItem) => tItem.status === 'Done').length;
   const reviewCount = visibleTasks.filter((tItem) => tItem.status === 'Code Review').length;
   const unreadMessages = messages.filter((m) => m.senderId !== user?._id && m.status === 'Unread').length;
@@ -249,8 +325,8 @@ export default function DeveloperPanel() {
       title={isFr ? 'Espace Équipe Développeur' : 'Developer Team Workspace'}
       subtitle={
         isFr
-          ? 'Tableau sprint, soumission de fichiers sources vers la direction et messagerie directe'
-          : 'Sprint execution board, source file delivery to Owner/Co-Founder, and executive messaging'
+          ? 'Tableau sprint, budget développeur, bordereaux reçus et fichiers sources'
+          : 'Sprint execution board, developer budget milestones, payout slips & source delivery'
       }
       storageMode={storageMode}
       activeTab={activeTab}
@@ -260,6 +336,7 @@ export default function DeveloperPanel() {
       tabs={[
         { id: 'board', label: t('tab_board'), icon: Code2, badge: visibleTasks.length },
         { id: 'projects', label: t('tab_projects'), icon: Layers, badge: projects.length },
+        { id: 'slips', label: 'My Budget & Slips', icon: Wallet, badge: mySlips.length },
         { id: 'deliverables', label: t('tab_deliverables'), icon: FileArchive, badge: deliverables.length },
         {
           id: 'instructions',
@@ -271,39 +348,40 @@ export default function DeveloperPanel() {
       ]}
     >
       {/* Clean KPI Strip */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:gap-4 lg:grid-cols-5">
         {[
           { label: isFr ? 'Tâches Sprint Actives' : 'Active Sprint Tasks', value: visibleTasks.length, icon: Code2, color: '#f472b6' },
           { label: isFr ? 'En Revue de Code' : 'In Code Review', value: reviewCount, icon: GitBranch, color: '#fb923c' },
           { label: isFr ? 'Jalons Terminés' : 'Shipped / Done', value: completedCount, icon: CheckCircle2, color: '#f97316' },
-          { label: isFr ? 'Heures Enregistrées' : 'Logged Hours', value: `${myHours}h`, icon: Timer, color: '#ec4899' },
+          { label: 'Dev Milestone Budget', value: `$${myDevBudgetTotal.toLocaleString()}`, icon: DollarSign, color: '#38bdf8' },
+          { label: 'Paid Payout Slips', value: `$${myPaidTotal.toLocaleString()}`, icon: Wallet, color: '#22c55e' },
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.label} className="clean-admin-card rounded-2xl p-5">
-              <div className="flex items-center justify-between">
+            <div key={kpi.label} className="clean-admin-card rounded-2xl p-3.5 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-semibold text-pink-100/90">{kpi.label}</span>
                 <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+                  className="flex items-center justify-center rounded-lg h-7 w-7 shrink-0 sm:h-8 sm:w-8"
                   style={{ background: `${kpi.color}24` }}
                 >
-                  <Icon className="h-4 w-4" style={{ color: kpi.color }} />
+                  <Icon className="w-4 h-4" style={{ color: kpi.color }} />
                 </div>
               </div>
-              <div className="text-3d-admin mt-2 font-display text-3xl font-bold text-white">{kpi.value}</div>
+              <div className="mt-2 text-xl font-bold text-white break-words text-3d-admin font-display sm:text-3xl">{kpi.value}</div>
             </div>
           );
         })}
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center text-sm text-pink-200/80">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-pink-400" />
+        <div className="flex items-center justify-center h-64 text-sm text-pink-200/80">
+          <Loader2 className="w-5 h-5 mr-2 text-pink-400 animate-spin" />
           Loading sprint workspace...
         </div>
       ) : activeTab === 'board' ? (
         <>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setOnlyMine(true)}
@@ -346,10 +424,10 @@ export default function DeveloperPanel() {
                   key={col.name}
                   className="flex min-h-[440px] flex-col rounded-2xl border border-pink-500/20 bg-[#160a14]/90 p-4"
                 >
-                  <div className="mb-4 flex items-center justify-between border-b border-pink-500/15 pb-3">
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-pink-500/15">
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ background: col.dot }} />
-                      <span className="font-display text-sm font-bold text-rose-50">{col.name}</span>
+                      <span className="text-sm font-bold font-display text-rose-50">{col.name}</span>
                     </div>
                     <span className="rounded-full bg-[#281020] px-2.5 py-0.5 font-mono text-xs font-semibold text-orange-300">
                       {colTasks.length}
@@ -365,7 +443,7 @@ export default function DeveloperPanel() {
                           layout
                           key={task._id}
                           onClick={() => openTaskDrawer(task)}
-                          className="clean-admin-card cursor-pointer rounded-xl p-4 transition hover:border-orange-400/55"
+                          className="p-4 transition cursor-pointer clean-admin-card rounded-xl hover:border-orange-400/55"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
@@ -380,14 +458,34 @@ export default function DeveloperPanel() {
                             </span>
                           </div>
 
-                          <h4 className="mt-2.5 text-sm font-semibold text-white">{task.title}</h4>
-                          <div className="mt-1 text-[11px] font-medium text-orange-300">
-                            {proj?.title || 'CodePulse Project'}
+                          <h4 className="mt-2.5 text-sm font-semibold text-white">
+                            #{task.milestoneOrder || 1} {task.title}
+                          </h4>
+                          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-orange-300">
+                            <span className="truncate">{proj?.title || 'CodePulse Project'}</span>
+                            <span className="shrink-0 rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-200">
+                              Dev: ${Number(task.devMilestoneAmount || 0).toLocaleString()}
+                            </span>
                           </div>
+                          {task.isLocked ? (
+                            <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200">
+                              <Lock className="w-3 h-3 shrink-0" />
+                              <span className="truncate">Locked ({task.durationDays || 7}d timer starts after prior paid)</span>
+                            </div>
+                          ) : task.clientApprovalStatus === 'Approved & Paid' ? (
+                            <div className="mt-2 rounded-lg bg-emerald-500/15 px-2 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                              Client Approved &amp; Paid ✓
+                            </div>
+                          ) : (
+                            <div className="mt-2 flex items-center justify-between rounded-lg bg-[#120710] px-2 py-1 font-mono text-[10px] text-lime-200">
+                              <span>Active ({task.durationDays || 7}d)</span>
+                              <span>{task.dueDate ? `Due ${task.dueDate}` : 'Timer Active'}</span>
+                            </div>
+                          )}
 
                           {task.branchOrDeliverable && (
                             <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-[#120710] px-2.5 py-1.5 font-mono text-[10px] text-pink-100">
-                              <GitBranch className="h-3 w-3 shrink-0 text-pink-400" />
+                              <GitBranch className="w-3 h-3 text-pink-400 shrink-0" />
                               <span className="truncate">{task.branchOrDeliverable}</span>
                             </div>
                           )}
@@ -400,9 +498,11 @@ export default function DeveloperPanel() {
                               {assignee?.name?.split(' ')[0] || 'Unassigned'}
                             </span>
                             <select
+                              disabled={Boolean(task.isLocked)}
                               value={task.status}
                               onChange={(e) => updateTaskStatus(task._id, e.target.value)}
-                              className="rounded-lg border border-pink-500/30 bg-[#120710] px-2 py-1 text-[11px] text-white outline-none focus:border-orange-400"
+                              title={task.isLocked ? task.lockedReason : 'Change status'}
+                              className="rounded-lg border border-pink-500/30 bg-[#120710] px-2 py-1 text-[11px] text-white outline-none focus:border-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {COLUMNS.map((c) => (
                                 <option key={c.name} value={c.name}>
@@ -415,7 +515,7 @@ export default function DeveloperPanel() {
                       );
                     })}
                     {colTasks.length === 0 && (
-                      <div className="rounded-xl border border-dashed border-pink-500/20 p-6 text-center text-xs text-pink-200/60">
+                      <div className="p-6 text-xs text-center border border-dashed rounded-xl border-pink-500/20 text-pink-200/60">
                         No tasks in {col.name}
                       </div>
                     )}
@@ -428,12 +528,12 @@ export default function DeveloperPanel() {
       ) : activeTab === 'deliverables' ? (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Submit Source File to Owner / Co-Founder */}
-          <div className="clean-admin-card rounded-2xl p-6 lg:col-span-5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-300">
-              <FileArchive className="h-4 w-4 text-pink-300" />
+          <div className="p-6 clean-admin-card rounded-2xl lg:col-span-5">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-orange-300 uppercase">
+              <FileArchive className="w-4 h-4 text-pink-300" />
               {isFr ? 'Livrer Fichiers Sources' : 'Submit Source File'}
             </div>
-            <h3 className="text-3d-admin mt-2 font-display text-lg font-bold text-white">
+            <h3 className="mt-2 text-lg font-bold text-white text-3d-admin font-display">
               {isFr
                 ? 'Envoyer au Fondateur / Co-Fondateur pour Revue'
                 : 'Send Completed Source File to Owner / Co-Founder'}
@@ -446,7 +546,7 @@ export default function DeveloperPanel() {
 
             <form onSubmit={submitSourceDeliverable} className="mt-5 space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-medium text-pink-100">
+                <label className="block mb-1 text-xs font-medium text-pink-100">
                   {isFr ? 'Projet *' : 'Project *'}
                 </label>
                 <select
@@ -465,7 +565,7 @@ export default function DeveloperPanel() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-pink-100">
+                <label className="block mb-1 text-xs font-medium text-pink-100">
                   {isFr ? 'Jalon / Tâche (Optionnel)' : 'Completed Milestone (Optional)'}
                 </label>
                 <select
@@ -494,7 +594,7 @@ export default function DeveloperPanel() {
 
               <div className="rounded-xl border border-pink-500/25 bg-[#140811] p-3">
                 <label className="mb-2 block text-[11px] font-semibold text-pink-100">
-                  Upload Archive / Source File (up to 4MB) or Paste Repo / Download URL
+                  Upload Archive / Source File (up to 3MB) or Paste Repo / Download URL
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-pink-400/40 bg-pink-500/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-500/25">
@@ -525,22 +625,22 @@ export default function DeveloperPanel() {
               <button
                 disabled={submittingSrc}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-xs font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {submittingSrc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {submittingSrc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {isFr ? 'Soumettre pour Validation' : 'Submit Source File for Executive Review'}
               </button>
             </form>
           </div>
 
           {/* Submitted Source Files Tracking */}
-          <div className="clean-admin-card rounded-2xl p-6 lg:col-span-7">
-            <h3 className="text-3d-admin mb-4 font-display text-lg font-bold text-white">
+          <div className="p-6 clean-admin-card rounded-2xl lg:col-span-7">
+            <h3 className="mb-4 text-lg font-bold text-white text-3d-admin font-display">
               {isFr ? `Mes Fichiers Soumis (${deliverables.length})` : `Submitted Source Packages (${deliverables.length})`}
             </h3>
             <div className="space-y-3">
               {deliverables.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-pink-500/25 p-6 text-center text-xs text-pink-100/75">
+                <div className="p-6 text-xs text-center border border-dashed rounded-xl border-pink-500/25 text-pink-100/75">
                   No source packages submitted yet.
                 </div>
               ) : (
@@ -586,23 +686,135 @@ export default function DeveloperPanel() {
             setTeam((prev) => prev.map((m) => (m._id === updated._id ? updated : m)))
           }
         />
+      ) : activeTab === 'slips' ? (
+        <div className="space-y-6">
+          <div className="p-6 clean-admin-card rounded-2xl">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-white text-3d-admin font-display">
+              <Wallet className="w-5 h-5 text-sky-300" />
+              Developer Budget Milestones ({visibleTasks.length}) &amp; Payment Slips ({mySlips.length})
+            </h3>
+            <p className="mt-1 text-xs text-pink-100/85">
+              Only your dedicated Developer Budget milestones and direct payment slips sent by the Owner / Co-Founder appear here.
+            </p>
+
+            <div className="grid gap-4 mt-5 md:grid-cols-2">
+              <div className="rounded-2xl border border-sky-400/25 bg-[#140811] p-4">
+                <div className="mb-3 font-mono text-xs font-bold uppercase text-sky-300">
+                  Developer Milestone Allocations (${myDevBudgetTotal.toLocaleString()})
+                </div>
+                <div className="space-y-2 text-xs">
+                  {visibleTasks.length === 0 ? (
+                    <div className="text-pink-100/70">No developer milestones assigned yet.</div>
+                  ) : (
+                    visibleTasks.map((tk) => (
+                      <div key={tk._id} className="flex items-center justify-between rounded-xl bg-[#1e0b18] px-3 py-2">
+                        <div>
+                          <div className="font-semibold text-white">{tk.title}</div>
+                          <div className="text-[10px] text-orange-300">
+                            {projectMap[tk.projectId]?.title || 'Project'} • {tk.status}
+                          </div>
+                        </div>
+                        <span className="font-mono font-bold text-sky-200">
+                          ${Number(tk.devMilestoneAmount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-400/25 bg-[#140811] p-4">
+                <div className="mb-3 font-mono text-xs font-bold uppercase text-emerald-300">
+                  My Payment Slips from Owner / Co-Founder (${myPaidTotal.toLocaleString()})
+                </div>
+                <div className="space-y-2.5 text-xs">
+                  {mySlips.length === 0 ? (
+                    <div className="text-pink-100/70">No payout slips sent to you yet.</div>
+                  ) : (
+                    mySlips.map((sl) => (
+                      <div key={sl._id} className="rounded-xl border border-emerald-400/25 bg-[#1e0b18] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-emerald-300">{sl.invoiceNumber}</span>
+                          <span className="text-base font-extrabold text-white font-display">
+                            ${Number(sl.amount || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="mt-1 font-semibold text-white">{sl.projectTitle} — {sl.milestoneTitle}</div>
+                        <div className="mt-0.5 text-[11px] text-pink-100/80">
+                          {sl.paymentMethod} • Ref #{sl.paymentReference} • Sent by {sl.senderName}
+                        </div>
+                        {sl.slipData && (
+                          <div className="mt-2">
+                            <SlipViewerButton slipData={sl.slipData} slipFileName={sl.slipFileName} />
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
           {projects.map((proj) => {
             const projTasks = tasks.filter((tItem) => tItem.projectId === proj._id);
             return (
-              <div key={proj._id} className="clean-admin-card rounded-2xl p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
+              <div key={proj._id} className="p-6 clean-admin-card rounded-2xl">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-orange-300">
                       {proj.serviceCategory}
                     </span>
-                    <h3 className="mt-1 font-display text-xl font-bold text-white">{proj.title}</h3>
-                    <div className="text-xs text-pink-200/80">Client: {proj.clientName}</div>
+                    <h3 className="mt-1 text-xl font-bold text-white font-display">{proj.title}</h3>
+                    <div className="text-xs text-pink-200/80">
+                      Client: {proj.clientName} • <span className="font-mono font-bold text-sky-300">Dev Budget: ${Number(proj.developerBudget || 0).toLocaleString()}</span>
+                    </div>
                   </div>
-                  <span className="rounded-full border border-pink-400/35 bg-pink-500/15 px-3 py-1 text-xs font-semibold text-pink-100">
-                    {proj.status}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={proj.status}
+                      onChange={(e) =>
+                        quickUpdateProject(proj._id, { status: e.target.value }, `Project marked "${e.target.value}"`)
+                      }
+                      className="rounded-xl border border-pink-400/35 bg-[#120710] px-2.5 py-1 text-xs font-semibold text-white outline-none focus:border-orange-400"
+                    >
+                      {['Discovery', 'Deal Finalized', 'In Progress', 'Review', 'Completed', 'On Hold', 'Cancelled'].map(
+                        (st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        )
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => openEditProject(proj)}
+                      className="rounded-lg border border-pink-400/35 bg-[#120710] p-1.5 text-pink-200 hover:border-orange-400 hover:text-orange-200"
+                      title="Edit / Update Project"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    {proj.status !== 'Cancelled' && (
+                      <button
+                        type="button"
+                        onClick={() => quickUpdateProject(proj._id, { status: 'Cancelled' }, 'Project cancelled')}
+                        className="rounded-lg border border-amber-400/40 bg-amber-500/15 p-1.5 text-amber-200 hover:bg-amber-500/30"
+                        title="Cancel Project"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteProject(proj._id)}
+                      className="rounded-lg border border-rose-500/40 bg-rose-500/15 p-1.5 text-rose-200 hover:bg-rose-500/30"
+                      title="Delete Project"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <p className="mt-3 text-sm text-pink-100/85">{proj.summary}</p>
@@ -631,7 +843,7 @@ export default function DeveloperPanel() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-pink-500/15 pt-3 text-xs text-pink-200/80">
+                <div className="flex items-center justify-between pt-3 mt-4 text-xs border-t border-pink-500/15 text-pink-200/80">
                   <span className="flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-pink-400" />
                     Deadline: {proj.deadline || 'TBD'}
@@ -652,7 +864,7 @@ export default function DeveloperPanel() {
       {/* Task Detail Modal */}
       {selectedTask && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setSelectedTask(null)}
         >
           <div
@@ -664,7 +876,7 @@ export default function DeveloperPanel() {
                 <div className="font-mono text-xs text-orange-300">
                   {projectMap[selectedTask.projectId]?.title}
                 </div>
-                <h3 className="mt-1 font-display text-xl font-bold text-white">
+                <h3 className="mt-1 text-xl font-bold text-white font-display">
                   {selectedTask.title}
                 </h3>
               </div>
@@ -672,7 +884,7 @@ export default function DeveloperPanel() {
                 onClick={() => setSelectedTask(null)}
                 className="rounded-lg border border-pink-500/30 p-1.5 text-pink-200 hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -715,7 +927,7 @@ export default function DeveloperPanel() {
             <form onSubmit={saveTaskMeta} className="mt-4 space-y-3 rounded-2xl border border-pink-500/20 bg-[#180a14] p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs text-pink-100/85">
+                  <label className="block mb-1 text-xs text-pink-100/85">
                     Git Branch / CAD Artifact
                   </label>
                   <input
@@ -726,7 +938,7 @@ export default function DeveloperPanel() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-pink-100/85">
+                  <label className="block mb-1 text-xs text-pink-100/85">
                     Logged Hours (Est: {selectedTask.estimatedHours}h)
                   </label>
                   <input
@@ -741,7 +953,7 @@ export default function DeveloperPanel() {
               <button
                 disabled={savingMeta}
                 type="submit"
-                className="btn-3d-pink-orange flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60"
+                className="flex items-center gap-2 px-4 py-2 text-xs font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
                 {savingMeta && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Save Engineering Update
@@ -750,16 +962,16 @@ export default function DeveloperPanel() {
 
             {/* Comments */}
             <div className="mt-5">
-              <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-pink-100">
-                <MessageSquare className="h-4 w-4 text-orange-400" />
+              <div className="flex items-center gap-2 mb-3 text-xs font-semibold text-pink-100">
+                <MessageSquare className="w-4 h-4 text-orange-400" />
                 Engineering Notes ({selectedTask.comments?.length || 0})
               </div>
-              <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
+              <div className="pr-1 space-y-2 overflow-y-auto max-h-40">
                 {(selectedTask.comments || []).map((c, idx) => (
                   <div key={idx} className="rounded-xl border border-pink-500/20 bg-[#140811] p-3 text-xs">
                     <div className="flex justify-between text-pink-200/80">
                       <span className="font-semibold text-white">{c.authorName}</span>
-                      <span className="font-mono uppercase text-orange-300">{c.authorRole}</span>
+                      <span className="font-mono text-orange-300 uppercase">{c.authorRole}</span>
                     </div>
                     <p className="mt-1 text-pink-100/90">{c.text}</p>
                   </div>
@@ -769,7 +981,7 @@ export default function DeveloperPanel() {
                 )}
               </div>
 
-              <form onSubmit={submitComment} className="mt-3 flex gap-2">
+              <form onSubmit={submitComment} className="flex gap-2 mt-3">
                 <input
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
@@ -786,6 +998,87 @@ export default function DeveloperPanel() {
                 </button>
               </form>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Project Edit / Update Modal (Developer Team) */}
+      {editingProj && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={() => setEditingProj(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
+                Update Project Details
+              </h3>
+              <button onClick={() => setEditingProj(null)} className="text-pink-200 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={saveProjectEdit} className="mt-4 space-y-3">
+              <input
+                required
+                placeholder="Project Title"
+                value={projForm.title}
+                onChange={(e) => setProjForm({ ...projForm, title: e.target.value })}
+                className="w-full rounded-xl border border-pink-500/30 bg-[#140811] px-3.5 py-2.5 text-sm text-white outline-none focus:border-orange-400"
+              />
+              <div className="grid grid-cols-3 gap-2.5">
+                <select
+                  value={projForm.status}
+                  onChange={(e) => setProjForm({ ...projForm, status: e.target.value })}
+                  className="rounded-xl border border-pink-500/30 bg-[#140811] px-2.5 py-2 text-xs text-white"
+                >
+                  {['Discovery', 'Deal Finalized', 'In Progress', 'Review', 'Completed', 'On Hold', 'Cancelled'].map(
+                    (s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    )
+                  )}
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="Progress %"
+                  value={projForm.progress}
+                  onChange={(e) => setProjForm({ ...projForm, progress: Number(e.target.value) })}
+                  className="rounded-xl border border-pink-500/30 bg-[#140811] px-3 py-2 text-xs text-white"
+                />
+                <input
+                  type="date"
+                  value={projForm.deadline}
+                  onChange={(e) => setProjForm({ ...projForm, deadline: e.target.value })}
+                  className="rounded-xl border border-pink-500/30 bg-[#140811] px-2.5 py-2 text-xs text-white"
+                />
+              </div>
+              <input
+                placeholder="Repository URL"
+                value={projForm.repoUrl}
+                onChange={(e) => setProjForm({ ...projForm, repoUrl: e.target.value })}
+                className="w-full rounded-xl border border-pink-500/30 bg-[#140811] px-3.5 py-2 text-xs text-white"
+              />
+              <textarea
+                rows={3}
+                placeholder="Summary / Technical status"
+                value={projForm.summary}
+                onChange={(e) => setProjForm({ ...projForm, summary: e.target.value })}
+                className="w-full rounded-xl border border-pink-500/30 bg-[#140811] px-3.5 py-2 text-sm text-white"
+              />
+              <button
+                disabled={savingProj}
+                type="submit"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl"
+              >
+                {savingProj && <Loader2 className="w-4 h-4 animate-spin" />}
+                Save Project Update
+              </button>
+            </form>
           </div>
         </div>
       )}

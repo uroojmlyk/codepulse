@@ -15,8 +15,11 @@ import {
   Search,
   Send,
   Shield,
+  Trash2,
   Users,
+  Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -26,8 +29,9 @@ import AdminLayout from '../components/AdminLayout';
 import TeamPhotosView from '../components/TeamPhotosView';
 import InstructionsHub from '../components/InstructionsHub';
 import InvoicesBankView from '../components/InvoicesBankView';
+import { SlipViewerButton } from '../components/SlipAttachment';
 
-const PROJECT_STATUSES = ['Discovery', 'Deal Finalized', 'In Progress', 'Review', 'Completed', 'On Hold'];
+const PROJECT_STATUSES = ['Discovery', 'Deal Finalized', 'In Progress', 'Review', 'Completed', 'On Hold', 'Cancelled'];
 const SERVICE_CATEGORIES = [
   'Game Development',
   'App Development',
@@ -48,6 +52,7 @@ const EMPTY_PROJECT = {
   serviceCategory: 'AI Agents',
   status: 'Discovery',
   budget: 12000,
+  pmBudget: 1500,
   paidAmount: 0,
   progress: 10,
   deadline: '2027-01-30',
@@ -65,10 +70,12 @@ export default function ProjectManagerPanel() {
 
   const [activeTab, setActiveTab] = useState('leads');
   const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]);
   const [leads, setLeads] = useState([]);
   const [team, setTeam] = useState([]);
   const [deliverables, setDeliverables] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [mySlips, setMySlips] = useState([]);
   const [bankDetails, setBankDetails] = useState(null);
   const [messages, setMessages] = useState([]);
   const [storageMode, setStorageMode] = useState('mongodb');
@@ -87,8 +94,9 @@ export default function ProjectManagerPanel() {
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     try {
-      const [pRes, lRes, uRes, oRes, dRes, invRes, bankRes, mRes] = await Promise.all([
+      const [pRes, tRes, lRes, uRes, oRes, dRes, invRes, bankRes, mRes, slipRes] = await Promise.all([
         api.get('/projects'),
+        api.get('/tasks'),
         api.get('/leads'),
         api.get('/auth/team'),
         api.get('/admin/overview'),
@@ -96,8 +104,10 @@ export default function ProjectManagerPanel() {
         api.get('/invoices'),
         api.get('/invoices/bank-details'),
         api.get('/messages'),
+        api.get('/invoices/my-slips'),
       ]);
       setProjects(pRes.data);
+      setTasks(tRes.data || []);
       setLeads(lRes.data);
       setTeam(uRes.data);
       setStorageMode(oRes.data.storageMode);
@@ -105,6 +115,7 @@ export default function ProjectManagerPanel() {
       setInvoices(invRes.data);
       setBankDetails(bankRes.data);
       setMessages(mRes.data);
+      setMySlips(slipRes.data || []);
     } catch (err) {
       addToast(err.response?.data?.message || 'Failed to load PM data', 'error');
     } finally {
@@ -135,6 +146,7 @@ export default function ProjectManagerPanel() {
       serviceCategory: proj.serviceCategory || 'AI Agents',
       status: proj.status || 'Discovery',
       budget: proj.budget ?? 10000,
+      pmBudget: proj.pmBudget ?? 0,
       paidAmount: proj.paidAmount ?? 0,
       progress: proj.progress ?? 0,
       deadline: proj.deadline || '2027-01-30',
@@ -175,6 +187,17 @@ export default function ProjectManagerPanel() {
       addToast(msg);
     } catch (err) {
       addToast(err.response?.data?.message || 'Failed to update project', 'error');
+    }
+  };
+
+  const deleteProject = async (id) => {
+    if (!window.confirm('Delete this project and all of its tasks? This cannot be undone.')) return;
+    try {
+      await api.delete(`/projects/${id}`);
+      setProjects((prev) => prev.filter((p) => p._id !== id));
+      addToast('Project deleted');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to delete project', 'error');
     }
   };
 
@@ -286,6 +309,7 @@ export default function ProjectManagerPanel() {
           badge: readyDeliverables > 0 ? readyDeliverables : deliverables.length,
         },
         { id: 'invoices', label: t('tab_pm_invoices'), icon: FileText, badge: invoices.length },
+        { id: 'myslips', label: 'My PM Slips', icon: Wallet, badge: mySlips.length },
         {
           id: 'instructions',
           label: t('tab_instructions'),
@@ -299,13 +323,13 @@ export default function ProjectManagerPanel() {
           onClick={openCreateProject}
           className="btn-3d-pink-orange flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="w-4 h-4" />
           {isFr ? 'Nouveau Contrat' : 'New Deal Intake'}
         </button>
       }
     >
       {/* KPIs */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:gap-4 lg:grid-cols-4">
         {[
           {
             label: isFr ? 'Nouvelles Demandes' : 'Client Inquiries (PM Review)',
@@ -334,17 +358,17 @@ export default function ProjectManagerPanel() {
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.label} className="clean-admin-card rounded-2xl p-5">
-              <div className="flex items-center justify-between">
+            <div key={kpi.label} className="clean-admin-card rounded-2xl p-3.5 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-semibold text-pink-100/90">{kpi.label}</span>
                 <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg"
+                  className="flex items-center justify-center rounded-lg h-7 w-7 shrink-0 sm:h-8 sm:w-8"
                   style={{ background: `${kpi.color}24` }}
                 >
-                  <Icon className="h-4 w-4" style={{ color: kpi.color }} />
+                  <Icon className="w-4 h-4" style={{ color: kpi.color }} />
                 </div>
               </div>
-              <div className="text-3d-admin mt-2 font-display text-3xl font-bold text-white">{kpi.value}</div>
+              <div className="mt-2 text-xl font-bold text-white break-words text-3d-admin font-display sm:text-3xl">{kpi.value}</div>
             </div>
           );
         })}
@@ -352,7 +376,7 @@ export default function ProjectManagerPanel() {
 
       {/* Search Bar */}
       {(activeTab === 'leads' || activeTab === 'projects') && (
-        <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 mb-5">
           <div className="relative w-full max-w-sm">
             <Search className="absolute top-2.5 left-3 h-4 w-4 text-pink-200/60" />
             <input
@@ -366,8 +390,8 @@ export default function ProjectManagerPanel() {
       )}
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center text-sm text-pink-200/80">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-pink-400" />
+        <div className="flex items-center justify-center h-64 text-sm text-pink-200/80">
+          <Loader2 className="w-5 h-5 mr-2 text-pink-400 animate-spin" />
           Loading project operations...
         </div>
       ) : (
@@ -376,18 +400,18 @@ export default function ProjectManagerPanel() {
           {activeTab === 'leads' && (
             <div className="space-y-4">
               {filteredLeads.length === 0 ? (
-                <div className="clean-admin-card rounded-2xl p-8 text-center text-xs text-pink-100/80">
+                <div className="p-8 text-xs text-center clean-admin-card rounded-2xl text-pink-100/80">
                   No client inquiries yet. Incoming website connections & project requests appear here automatically.
                 </div>
               ) : (
                 filteredLeads.map((lead) => {
                   const stage = lead.workflowStage || 'PM Review';
                   return (
-                    <div key={lead._id} className="clean-admin-card rounded-2xl p-6">
+                    <div key={lead._id} className="p-6 clean-admin-card rounded-2xl">
                       <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="min-w-0 flex-1">
+                        <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="font-display text-lg font-bold text-white">{lead.name}</span>
+                            <span className="text-lg font-bold text-white font-display">{lead.name}</span>
                             {lead.company && (
                               <span className="rounded-full border border-pink-500/30 bg-[#120710] px-2.5 py-0.5 text-[11px] text-pink-100">
                                 {lead.company}
@@ -403,13 +427,13 @@ export default function ProjectManagerPanel() {
                           <div className="mt-1 text-xs text-pink-100/80">
                             {lead.email} • Client Est. Budget: {lead.budgetRange} • Client Timeline: {lead.timeline}
                           </div>
-                          <p className="mt-3 max-w-3xl text-sm text-pink-50">{lead.details}</p>
+                          <p className="max-w-3xl mt-3 text-sm text-pink-50">{lead.details}</p>
 
                           {/* Founder Quotation Box if Issued */}
                           {lead.quotedBudget > 0 && (
                             <div className="mt-4 rounded-2xl border border-orange-400/40 bg-[#1d0c18] p-4 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-mono font-bold uppercase text-orange-300">
+                                <span className="font-mono font-bold text-orange-300 uppercase">
                                   Founder Approved Quotation
                                 </span>
                                 <span className="font-mono font-bold text-white">
@@ -418,6 +442,21 @@ export default function ProjectManagerPanel() {
                               </div>
                               {lead.quotationDetails && (
                                 <p className="mt-1.5 text-pink-100">{lead.quotationDetails}</p>
+                              )}
+                              {Array.isArray(lead.proposedMilestones) && lead.proposedMilestones.length > 0 && (
+                                <div className="mt-2.5 space-y-1 border-t border-pink-500/20 pt-2">
+                                  <div className="font-mono text-[10px] font-bold uppercase text-emerald-300">
+                                    Agreed Client Milestones (Fiverr Schedule)
+                                  </div>
+                                  {lead.proposedMilestones.map((m, i) => (
+                                    <div key={i} className="flex items-center justify-between rounded-lg bg-[#140811] px-2.5 py-1 text-[11px]">
+                                      <span className="text-white">#{m.order || i + 1} {m.title}</span>
+                                      <span className="font-mono font-bold text-emerald-300">
+                                        ${Number(m.clientAmount || 0).toLocaleString()} {m.timeline ? `• ${m.timeline}` : ''}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
                               )}
                             </div>
                           )}
@@ -439,7 +478,7 @@ export default function ProjectManagerPanel() {
                                 className="btn-3d-pink-orange flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold"
                               >
                                 <Crown className="h-3.5 w-3.5" />
-                                Send to Founder for Quote
+                                Share Details to Set Milestones &amp; Quote
                               </button>
                             </>
                           )}
@@ -504,15 +543,17 @@ export default function ProjectManagerPanel() {
                   .map((id) => userMap[id]?.name)
                   .filter(Boolean);
                 return (
-                  <div key={p._id} className="clean-admin-card rounded-2xl p-6">
+                  <div key={p._id} className="p-6 clean-admin-card rounded-2xl">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
+                      <div className="flex-1 min-w-0">
                         <span className="font-mono text-[11px] uppercase tracking-wider text-orange-300">
                           {p.serviceCategory}
                         </span>
-                        <h3 className="mt-1 font-display text-lg font-bold text-white">{p.title}</h3>
+                        <h3 className="mt-1 text-lg font-bold text-white font-display">{p.title}</h3>
                         <div className="text-xs text-pink-100/85">
-                          {p.clientName} ({p.clientEmail || 'No email'}) • Budget ${Number(p.budget).toLocaleString()}
+                          {p.clientName} ({p.clientEmail || 'No email'}) • Original Budget ${Number(p.budget).toLocaleString()}
+                          {Number(p.pmBudget) > 0 && ` • PM Budget $${Number(p.pmBudget).toLocaleString()}`}
+                          {Number(p.developerBudget) > 0 && ` • Dev Cost $${Number(p.developerBudget).toLocaleString()}`}
                         </div>
                       </div>
 
@@ -537,6 +578,22 @@ export default function ProjectManagerPanel() {
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
+                        {p.status !== 'Cancelled' && (
+                          <button
+                            onClick={() => quickUpdateProject(p._id, { status: 'Cancelled' }, 'Project cancelled')}
+                            className="rounded-xl border border-amber-400/40 bg-amber-500/15 p-1.5 text-amber-200 hover:bg-amber-500/30"
+                            title="Cancel Project"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => deleteProject(p._id)}
+                          className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-1.5 text-rose-200 hover:bg-rose-500/30"
+                          title="Delete Project"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
 
@@ -558,7 +615,7 @@ export default function ProjectManagerPanel() {
                     </div>
 
                     {(!p.dealFinalized || p.handoffStatus === 'Intake') && (
-                      <div className="mt-4 flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2 mt-4">
                         <button
                           onClick={() => handoffProject(p._id, 'cofounder')}
                           className="btn-3d-pink-orange flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold"
@@ -583,8 +640,8 @@ export default function ProjectManagerPanel() {
 
           {/* APPROVED SOURCE FILES TAB (PM sends approved source files to Client) */}
           {activeTab === 'deliverables' && (
-            <div className="clean-admin-card rounded-2xl p-6">
-              <h3 className="text-3d-admin mb-2 font-display text-lg font-bold text-white">
+            <div className="p-6 clean-admin-card rounded-2xl">
+              <h3 className="mb-2 text-lg font-bold text-white text-3d-admin font-display">
                 {isFr
                   ? `Fichiers Sources Approuvés par la Direction (${deliverables.length})`
                   : `Executive-Approved Source Files (${deliverables.length})`}
@@ -595,7 +652,7 @@ export default function ProjectManagerPanel() {
 
               <div className="space-y-3">
                 {deliverables.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-pink-500/25 p-6 text-center text-xs text-pink-100/75">
+                  <div className="p-6 text-xs text-center border border-dashed rounded-xl border-pink-500/25 text-pink-100/75">
                     No executive-approved source files ready for PM delivery yet.
                   </div>
                 ) : (
@@ -643,11 +700,57 @@ export default function ProjectManagerPanel() {
             <InvoicesBankView
               invoices={invoices}
               bankDetails={bankDetails}
+              team={team}
+              projects={projects}
+              tasks={tasks}
+              onInvoiceCreated={(created) =>
+                setInvoices((prev) => [created, ...prev])
+              }
               onInvoiceUpdated={(updated) =>
                 setInvoices((prev) => prev.map((inv) => (inv._id === updated._id ? updated : inv)))
               }
               onBankUpdated={setBankDetails}
             />
+          )}
+
+          {/* MY PM PAYOUT SLIPS TAB */}
+          {activeTab === 'myslips' && (
+            <div className="p-6 clean-admin-card rounded-2xl">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-white text-3d-admin font-display">
+                <Wallet className="w-5 h-5 text-emerald-300" />
+                My Project Manager Payouts &amp; Payment Slips ({mySlips.length})
+              </h3>
+              <p className="mt-1 text-xs text-pink-100/85">
+                Payouts and transfer slips sent directly to you by the Owner or Co-Founder.
+              </p>
+              <div className="grid gap-3 mt-4 md:grid-cols-2">
+                {mySlips.length === 0 ? (
+                  <div className="p-6 text-xs text-center border border-dashed col-span-full rounded-xl border-pink-500/25 text-pink-100/75">
+                    No PM payout slips sent to you yet.
+                  </div>
+                ) : (
+                  mySlips.map((sl) => (
+                    <div key={sl._id} className="rounded-2xl border border-emerald-400/25 bg-[#140811] p-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-emerald-300">{sl.invoiceNumber}</span>
+                        <span className="text-lg font-extrabold text-white font-display">
+                          ${Number(sl.amount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-semibold text-white">{sl.projectTitle} — {sl.milestoneTitle}</div>
+                      <div className="mt-1 text-[11px] text-pink-100/80">
+                        {sl.paymentMethod} • Ref #{sl.paymentReference} • Sent by {sl.senderName}
+                      </div>
+                      {sl.slipData && (
+                        <div className="mt-2.5">
+                          <SlipViewerButton slipData={sl.slipData} slipFileName={sl.slipFileName} />
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           )}
 
           {/* INSTRUCTIONS & MESSAGES TAB */}
@@ -678,7 +781,7 @@ export default function ProjectManagerPanel() {
       {/* CREATE / EDIT PROJECT DEAL MODAL (No Developer Assignment here — PM hands off to Founder/Co-Founder) */}
       {projectModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setProjectModalOpen(false)}
         >
           <div
@@ -686,11 +789,11 @@ export default function ProjectManagerPanel() {
             className="glass-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl p-6"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-3d-admin font-display text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white text-3d-admin font-display">
                 {editingProjectId ? 'Edit Project Deal' : 'Take New Project Deal'}
               </h3>
               <button onClick={() => setProjectModalOpen(false)} className="text-pink-200 hover:text-white">
-                <X className="h-4 w-4" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={saveProject} className="mt-4 space-y-3.5">
@@ -717,7 +820,7 @@ export default function ProjectManagerPanel() {
                   className="rounded-xl border border-pink-500/25 bg-[#140811] px-3.5 py-2.5 text-sm text-white outline-none focus:border-orange-400"
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <select
                   value={projectForm.serviceCategory}
                   onChange={(e) => setProjectForm({ ...projectForm, serviceCategory: e.target.value })}
@@ -730,18 +833,33 @@ export default function ProjectManagerPanel() {
                   ))}
                 </select>
                 <input
-                  type="number"
-                  placeholder="Budget ($)"
-                  value={projectForm.budget}
-                  onChange={(e) => setProjectForm({ ...projectForm, budget: Number(e.target.value) })}
-                  className="rounded-xl border border-pink-500/25 bg-[#140811] px-3 py-2 text-xs text-white outline-none"
-                />
-                <input
                   type="date"
                   value={projectForm.deadline}
                   onChange={(e) => setProjectForm({ ...projectForm, deadline: e.target.value })}
                   className="rounded-xl border border-pink-500/25 bg-[#140811] px-3 py-2 text-xs text-white outline-none"
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold text-emerald-300">Original Client Budget ($)</label>
+                  <input
+                    type="number"
+                    placeholder="Original Budget ($)"
+                    value={projectForm.budget}
+                    onChange={(e) => setProjectForm({ ...projectForm, budget: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-emerald-400/35 bg-[#140811] px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[10px] font-semibold text-rose-300">PM Cost / Allocation ($)</label>
+                  <input
+                    type="number"
+                    placeholder="PM Cost ($)"
+                    value={projectForm.pmBudget ?? 0}
+                    onChange={(e) => setProjectForm({ ...projectForm, pmBudget: Number(e.target.value) })}
+                    className="w-full rounded-xl border border-rose-400/35 bg-[#140811] px-3 py-2 text-xs text-white outline-none"
+                  />
+                </div>
               </div>
 
               <div className="rounded-xl border border-pink-500/25 bg-[#140811] p-3 text-xs">
@@ -776,9 +894,9 @@ export default function ProjectManagerPanel() {
               <button
                 disabled={savingProject}
                 type="submit"
-                className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
               >
-                {savingProject && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingProject && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editingProjectId ? 'Save Deal Changes' : 'Save Project Deal'}
               </button>
             </form>

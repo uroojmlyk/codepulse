@@ -10,34 +10,34 @@ const TRANSLATIONS = {
     nav_admin: 'Admin Panel',
     nav_contact: 'Contact',
     nav_pay: 'Client Portal & Pay',
-    nav_start: 'Start a Project',
+    nav_start: 'Get a Quote',
 
     // Hero
-    hero_badge: 'Enterprise Software, AI, Game, AutoCAD & FinTech Studio',
-    hero_h1_pre: 'Engineering',
-    hero_h1_highlight: 'High-Impact Digital Systems',
-    hero_h1_post: 'for Ambitious Brands.',
+    hero_badge: 'Innovate. Develop. Grow.',
+    hero_h1_pre: 'Turn Your Ideas',
+    hero_h1_highlight: 'Into Reality',
+    hero_h1_post: '',
     hero_desc:
-      'CodePulse Studio is a full-spectrum technology partner delivering custom Web and Mobile applications, Unreal Engine games, precision AutoCAD engineering, autonomous AI Agents, Python automation, and low-latency Trading Bots.',
-    hero_cta_start: 'Start Your Project',
+      'At CodePulseAgency, we build modern solutions — from games, apps & websites to AutoCAD, AI agents, Python automation & trading bots.',
+    hero_cta_start: 'Get a Quote',
     hero_cta_explore: 'Explore Services',
-    hero_cta_pay: 'Pay & Track Proposal',
+    hero_cta_pay: 'Client Portal & Pay',
     hero_cta_admin: 'Admin Panel',
 
     // Sections
-    about_badge: 'About CodePulse Studio',
-    about_title: 'A Multi-Disciplinary Technology Partner Built for Scale and Precision.',
-    services_badge: 'Our Core Services',
-    services_title: 'Comprehensive IT & Engineering',
-    services_highlight: 'Capabilities',
-    portfolio_badge: 'Selected Portfolio',
-    portfolio_title: 'Proven Solutions Across Industries',
+    about_badge: 'About CodePulseAgency',
+    about_title: 'Building the Future with Technology',
+    services_badge: 'Our Services',
+    services_title: 'What We Offer',
+    services_highlight: '',
+    portfolio_badge: 'Our Portfolio',
+    portfolio_title: 'Our Latest Projects',
     team_badge: 'Leadership & Engineering Teams',
     team_title: 'Meet the Experts Behind',
     portals_badge: 'Role-Based Operations Platform',
     portals_title: 'Four Dedicated Role-Based Admin Panels',
     contact_badge: 'Direct Consultation Desk',
-    contact_title: 'Partner With CodePulse Studio',
+    contact_title: 'Partner With CodePulseAgency',
     contact_send: 'Send Project Inquiry',
 
     // Client Portal & Payment
@@ -74,8 +74,8 @@ const TRANSLATIONS = {
     tab_owner_oversight: 'Oversight & Reviews',
 
     // Login
-    login_back: 'Back to CodePulse Studio Website',
-    login_title: 'CodePulse Studio Command Gateway',
+    login_back: 'Back to CodePulseAgency Website',
+    login_title: 'CodePulseAgency Command Gateway',
     login_subtitle:
       'Role-based authentication routes each executive, manager, and developer to their dedicated suite',
     login_signin: 'Sign In',
@@ -98,26 +98,26 @@ const TRANSLATIONS = {
     hero_h1_highlight: 'Systèmes Numériques à Fort Impact',
     hero_h1_post: 'pour Marques Ambitieuses.',
     hero_desc:
-      'CodePulse Studio est un partenaire technologique complet offrant des applications Web et Mobiles sur mesure, des jeux Unreal Engine, de l’ingénierie AutoCAD, des Agents IA autonomes, de l’automatisation Python et des Bots de Trading.',
-    hero_cta_start: 'Démarrer votre Projet',
+      'Chez CodePulseAgency, nous concevons des solutions modernes : jeux, applications, sites web, AutoCAD, Agents IA, automatisation Python et bots de trading.',
+    hero_cta_start: 'Demander un Devis',
     hero_cta_explore: 'Explorer les Services',
-    hero_cta_pay: 'Payer & Suivre Devis',
+    hero_cta_pay: 'Portail & Paiement',
     hero_cta_admin: 'Panneau Admin',
 
     // Sections
-    about_badge: 'À propos de CodePulse Studio',
-    about_title: 'Un Partenaire Technologique Pluridisciplinaire Conçu pour la Performance.',
-    services_badge: 'Nos Services Clés',
-    services_title: 'Capacités IT & Ingénierie',
-    services_highlight: 'Complètes',
-    portfolio_badge: 'Portfolio Sélectionné',
-    portfolio_title: 'Solutions Éprouvées Multi-Secteurs',
+    about_badge: 'À propos de CodePulseAgency',
+    about_title: 'Construire le Futur avec la Technologie',
+    services_badge: 'Nos Services',
+    services_title: 'Ce Que Nous Offrons',
+    services_highlight: '',
+    portfolio_badge: 'Notre Portfolio',
+    portfolio_title: 'Nos Derniers Projets',
     team_badge: 'Direction & Équipes d’Ingénierie',
     team_title: 'Rencontrez les Experts de',
     portals_badge: 'Plateforme Opérationnelle par Rôle',
     portals_title: 'Quatre Panneaux Admin Dédiés par Rôle',
     contact_badge: 'Bureau de Consultation Directe',
-    contact_title: 'Collaborez avec CodePulse Studio',
+    contact_title: 'Collaborez avec CodePulseAgency',
     contact_send: 'Envoyer la Demande',
 
     // Client Portal & Payment
@@ -154,8 +154,8 @@ const TRANSLATIONS = {
     tab_owner_oversight: 'Supervision & Revues',
 
     // Login
-    login_back: 'Retour au site CodePulse Studio',
-    login_title: 'Portail de Commande CodePulse Studio',
+    login_back: 'Retour au site CodePulseAgency',
+    login_title: 'Portail de Commande CodePulseAgency',
     login_subtitle:
       'L’authentification par rôle dirige chaque dirigeant, chef de projet et développeur vers son espace dédié',
     login_signin: 'Connexion',
@@ -184,7 +184,7 @@ export function LanguageProvider({ children }) {
 
   const toggleLang = () => setLang(lang === 'en' ? 'fr' : 'en');
 
-  const t = (key, fallback) => TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || fallback || key;
+  const t = (key, fallback) => TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS.en[key] ?? fallback ?? key;
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, toggleLang, t }}>

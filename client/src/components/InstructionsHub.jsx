@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCheck, Loader2, MessageSquare, Send } from 'lucide-react';
+import { CheckCheck, Edit3, Loader2, MessageSquare, Send, Trash2, X } from 'lucide-react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -20,11 +20,41 @@ export default function InstructionsHub({
   team = [],
   onMessageCreated,
   onMessageUpdated,
+  onMessageDeleted,
 }) {
   const { user } = useAuth();
   const { addToast } = useToast();
   const { lang } = useLang();
   const isFr = lang === 'fr';
+  const isExecutive = user?.role === 'owner' || user?.role === 'cofounder';
+  const [editingMsg, setEditingMsg] = useState(null);
+
+  const saveMessageEdit = async (e) => {
+    e.preventDefault();
+    if (!editingMsg) return;
+    try {
+      const res = await api.patch(`/messages/${editingMsg._id}`, {
+        subject: editingMsg.subject,
+        body: editingMsg.body,
+      });
+      if (onMessageUpdated) onMessageUpdated(res.data);
+      setEditingMsg(null);
+      addToast('Message updated');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to update message', 'error');
+    }
+  };
+
+  const deleteMessage = async (id) => {
+    if (!window.confirm('Delete this message? This cannot be undone.')) return;
+    try {
+      await api.delete(`/messages/${id}`);
+      if (onMessageDeleted) onMessageDeleted(id);
+      addToast('Message deleted');
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to delete message', 'error');
+    }
+  };
 
   const [form, setForm] = useState({
     recipientRole: user?.role === 'developer' ? 'both' : 'developer',
@@ -77,12 +107,12 @@ export default function InstructionsHub({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Compose Instruction / Message */}
-      <div className="clean-admin-card rounded-2xl p-6 lg:col-span-5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-orange-300">
-          <Send className="h-4 w-4 text-pink-300" />
+      <div className="p-6 clean-admin-card rounded-2xl lg:col-span-5">
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-orange-300 uppercase">
+          <Send className="w-4 h-4 text-pink-300" />
           {isFr ? 'Envoyer une Instruction / Message' : 'Send Instruction / Message'}
         </div>
-        <h3 className="text-3d-admin mt-2 font-display text-lg font-bold text-white">
+        <h3 className="mt-2 text-lg font-bold text-white text-3d-admin font-display">
           {isFr
             ? 'Communication Équipe & Direction'
             : 'Direct Instructions & Team Messaging'}
@@ -96,7 +126,7 @@ export default function InstructionsHub({
         <form onSubmit={handleSend} className="mt-5 space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-pink-100">
+              <label className="block mb-1 text-xs font-medium text-pink-100">
                 {isFr ? 'Rôle Destinataire' : 'Target Role'}
               </label>
               <select
@@ -113,7 +143,7 @@ export default function InstructionsHub({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-pink-100">
+              <label className="block mb-1 text-xs font-medium text-pink-100">
                 {isFr ? 'Type' : 'Message Type'}
               </label>
               <select
@@ -132,7 +162,7 @@ export default function InstructionsHub({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-pink-100">
+              <label className="block mb-1 text-xs font-medium text-pink-100">
                 {isFr ? 'Membre Spécifique (Optionnel)' : 'Specific Person (Optional)'}
               </label>
               <select
@@ -152,7 +182,7 @@ export default function InstructionsHub({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-pink-100">
+              <label className="block mb-1 text-xs font-medium text-pink-100">
                 {isFr ? 'Projet Lié (Optionnel)' : 'Related Project (Optional)'}
               </label>
               <select
@@ -194,9 +224,9 @@ export default function InstructionsHub({
           <button
             disabled={sending}
             type="submit"
-            className="btn-3d-pink-orange flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold disabled:opacity-60"
+            className="flex items-center justify-center w-full gap-2 py-3 text-xs font-bold btn-3d-pink-orange rounded-xl disabled:opacity-60"
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {isFr ? 'Envoyer le Message' : 'Send Instruction / Message'}
           </button>
         </form>
@@ -204,17 +234,17 @@ export default function InstructionsHub({
 
       {/* Inbox + Sent Stream */}
       <div className="space-y-6 lg:col-span-7">
-        <div className="clean-admin-card rounded-2xl p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-3d-admin flex items-center gap-2 font-display text-lg font-bold text-white">
-              <MessageSquare className="h-5 w-5 text-pink-300" />
+        <div className="p-6 clean-admin-card rounded-2xl">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="flex items-center gap-2 text-lg font-bold text-white text-3d-admin font-display">
+              <MessageSquare className="w-5 h-5 text-pink-300" />
               {isFr ? `Boîte de Réception (${inbox.length})` : `Incoming Instructions & Messages (${inbox.length})`}
             </h3>
           </div>
 
           <div className="space-y-3">
             {inbox.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-pink-500/25 p-5 text-center text-xs text-pink-100/75">
+              <div className="p-5 text-xs text-center border border-dashed rounded-xl border-pink-500/25 text-pink-100/75">
                 {isFr ? 'Aucun message reçu pour le moment.' : 'No incoming instructions or messages yet.'}
               </div>
             ) : (
@@ -230,15 +260,27 @@ export default function InstructionsHub({
                         {m.type}
                       </span>
                     </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
-                        m.status === 'Unread'
-                          ? 'bg-pink-500/25 text-pink-100 ring-1 ring-pink-400/50'
-                          : 'bg-orange-500/20 text-orange-200'
-                      }`}
-                    >
-                      {m.status}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          m.status === 'Unread'
+                            ? 'bg-pink-500/25 text-pink-100 ring-1 ring-pink-400/50'
+                            : 'bg-orange-500/20 text-orange-200'
+                        }`}
+                      >
+                        {m.status}
+                      </span>
+                      {isExecutive && (
+                        <>
+                          <button type="button" onClick={() => setEditingMsg({ ...m })} className="p-1 text-pink-200 rounded hover:text-orange-200" title="Edit Message">
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" onClick={() => deleteMessage(m._id)} className="p-1 rounded text-rose-300 hover:text-rose-200" title="Delete Message">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-2 text-sm font-bold text-white">{m.subject}</div>
@@ -263,7 +305,7 @@ export default function InstructionsHub({
                       value={replyDrafts[m._id] || ''}
                       onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [m._id]: e.target.value }))}
                       placeholder={isFr ? 'Écrire une réponse...' : 'Write a reply or instruction...'}
-                      className="flex-1 rounded-lg border border-pink-500/25 bg-[#10060d] px-3 py-1.5 text-xs text-white outline-none focus:border-orange-400"
+                      className="flex-1 basis-full sm:basis-0 rounded-lg border border-pink-500/25 bg-[#10060d] px-3 py-1.5 text-xs text-white outline-none focus:border-orange-400"
                     />
                     <button
                       disabled={replyingId === m._id}
@@ -283,8 +325,8 @@ export default function InstructionsHub({
         </div>
 
         {/* Sent Messages */}
-        <div className="clean-admin-card rounded-2xl p-6">
-          <h3 className="text-3d-admin mb-3 font-display text-base font-bold text-white">
+        <div className="p-6 clean-admin-card rounded-2xl">
+          <h3 className="mb-3 text-base font-bold text-white text-3d-admin font-display">
             {isFr ? `Messages Envoyés (${sent.length})` : `Sent Updates & Instructions (${sent.length})`}
           </h3>
           <div className="space-y-2.5">
@@ -297,9 +339,21 @@ export default function InstructionsHub({
                 <div key={m._id} className="rounded-xl border border-pink-500/20 bg-[#140811] p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-white">{m.subject}</span>
-                    <span className="rounded-full bg-[#281020] px-2 py-0.5 font-mono text-[10px] text-orange-200">
-                      To: {m.recipientName || ROLE_LABELS_MAP[m.recipientRole]} • {m.status}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-[#281020] px-2 py-0.5 font-mono text-[10px] text-orange-200">
+                        To: {m.recipientName || ROLE_LABELS_MAP[m.recipientRole]} • {m.status}
+                      </span>
+                      {isExecutive && (
+                        <>
+                          <button type="button" onClick={() => setEditingMsg({ ...m })} className="p-1 text-pink-200 rounded hover:text-orange-200" title="Edit Message">
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                          <button type="button" onClick={() => deleteMessage(m._id)} className="p-1 rounded text-rose-300 hover:text-rose-200" title="Delete Message">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-1 text-pink-100/85">{m.body}</p>
                   {m.replyText && (
@@ -313,6 +367,22 @@ export default function InstructionsHub({
           </div>
         </div>
       </div>
+
+      {editingMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onClick={() => setEditingMsg(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md p-6 glass-panel rounded-3xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-white text-3d-admin font-display">Edit Message / Instruction</h3>
+              <button onClick={() => setEditingMsg(null)} className="text-pink-200 hover:text-white"><X className="w-4 h-4" /></button>
+            </div>
+            <form onSubmit={saveMessageEdit} className="mt-4 space-y-3 text-xs">
+              <input required placeholder="Subject" value={editingMsg.subject || ''} onChange={(e) => setEditingMsg({ ...editingMsg, subject: e.target.value })} className="w-full rounded-xl border border-pink-500/30 bg-[#140811] px-3 py-2 text-white" />
+              <textarea required rows={4} placeholder="Body" value={editingMsg.body || ''} onChange={(e) => setEditingMsg({ ...editingMsg, body: e.target.value })} className="w-full rounded-xl border border-pink-500/30 bg-[#140811] px-3 py-2 text-white" />
+              <button type="submit" className="btn-3d-pink-orange w-full rounded-xl py-2.5 font-bold">Save Changes</button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

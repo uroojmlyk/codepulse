@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../lib/api';
 import { useLang } from '../context/LanguageContext';
+import { SlipUploader, SlipViewerButton } from './SlipAttachment';
 
 export default function ClientPortalModal({ open, onClose }) {
   const { lang, t } = useLang();
@@ -38,8 +39,10 @@ export default function ClientPortalModal({ open, onClose }) {
   const [txRef, setTxRef] = useState('');
   const [txMethod, setTxMethod] = useState('Bank Transfer');
   const [txNote, setTxNote] = useState('');
+  const [txSlip, setTxSlip] = useState({ slipData: '', slipFileName: '' });
   const [submittingPay, setSubmittingPay] = useState(false);
   const [payNotice, setPayNotice] = useState('');
+  const [portalError, setPortalError] = useState('');
 
   // Direct Website Payment Form
   const [directForm, setDirectForm] = useState({
@@ -50,6 +53,8 @@ export default function ClientPortalModal({ open, onClose }) {
     paymentMethod: 'Bank Transfer',
     paymentReference: '',
     paymentProofNote: '',
+    slipData: '',
+    slipFileName: '',
   });
   const [directDone, setDirectDone] = useState(false);
 
@@ -77,6 +82,7 @@ export default function ClientPortalModal({ open, onClose }) {
     setLoadingLookup(true);
     setHasSearched(true);
     setPayNotice('');
+    setPortalError('');
     try {
       const q = encodeURIComponent(lookupEmail.trim());
       const [qRes, iRes, dRes] = await Promise.all([
@@ -87,8 +93,8 @@ export default function ClientPortalModal({ open, onClose }) {
       setQuotations(qRes.data);
       setInvoices(iRes.data);
       setDeliverables(dRes.data);
-    } catch {
-      // ignore
+    } catch (err) {
+      setPortalError(err.response?.data?.message || 'Connection problem. Please try again.');
     } finally {
       setLoadingLookup(false);
     }
@@ -98,23 +104,27 @@ export default function ClientPortalModal({ open, onClose }) {
     e.preventDefault();
     if (!payingInvoiceId || !txRef.trim()) return;
     setSubmittingPay(true);
+    setPortalError('');
     try {
       const res = await api.post(`/invoices/${payingInvoiceId}/submit-payment`, {
         paymentMethod: txMethod,
         paymentReference: txRef,
         paymentProofNote: txNote,
+        slipData: txSlip.slipData,
+        slipFileName: txSlip.slipFileName,
       });
       setInvoices((prev) => prev.map((inv) => (inv._id === payingInvoiceId ? res.data : inv)));
       setPayingInvoiceId('');
       setTxRef('');
       setTxNote('');
+      setTxSlip({ slipData: '', slipFileName: '' });
       setPayNotice(
         isFr
-          ? 'Reçu de paiement soumis ! Notre direction va le vérifier sous peu.'
-          : 'Bank payment receipt submitted! Our Founder / PM desk will verify it shortly.'
+          ? 'Reçu et bordereau de paiement soumis ! Notre direction va le vérifier sous peu.'
+          : 'Payment receipt & slip submitted! Our Founder / PM desk will verify it shortly.'
       );
-    } catch {
-      // handled
+    } catch (err) {
+      setPortalError(err.response?.data?.message || 'Connection problem. Please try again.');
     } finally {
       setSubmittingPay(false);
     }
@@ -123,6 +133,7 @@ export default function ClientPortalModal({ open, onClose }) {
   const submitDirectPayment = async (e) => {
     e.preventDefault();
     setSubmittingPay(true);
+    setPortalError('');
     try {
       await api.post('/invoices/direct-payment', directForm);
       setDirectDone(true);
@@ -134,9 +145,11 @@ export default function ClientPortalModal({ open, onClose }) {
         paymentMethod: 'Bank Transfer',
         paymentReference: '',
         paymentProofNote: '',
+        slipData: '',
+        slipFileName: '',
       });
-    } catch {
-      // handled
+    } catch (err) {
+      setPortalError(err.response?.data?.message || 'Connection problem. Please try again.');
     } finally {
       setSubmittingPay(false);
     }
@@ -149,7 +162,7 @@ export default function ClientPortalModal({ open, onClose }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
@@ -157,21 +170,21 @@ export default function ClientPortalModal({ open, onClose }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             onClick={(e) => e.stopPropagation()}
-            className="gb-card relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl p-6 sm:p-8"
+            className="gb-card relative max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-3xl p-4 sm:p-8"
           >
             <button
               onClick={onClose}
-              className="absolute top-5 right-5 rounded-xl border border-emerald-400/40 bg-[#031826] p-2 text-white hover:border-sky-300"
+              className="absolute top-5 right-5 rounded-xl border border-lime-400/40 bg-[#0b100b] p-2 text-white hover:border-sky-300"
             >
-              <X className="h-4 w-4" />
+              <X className="w-4 h-4" />
             </button>
 
             <div className="pr-10">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200">
+              <div className="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold border rounded-full border-lime-400/40 bg-lime-400/15 text-lime-200">
                 <CreditCard className="h-3.5 w-3.5 text-sky-300" />
                 {isFr ? 'Espace Paiement, Crypto, Payoneer & Factures' : 'Client Proposals, Invoices, Crypto & Payoneer Payment'}
               </div>
-              <h2 className="text-3d-sm mt-2 font-display text-2xl font-bold text-white">
+              <h2 className="mt-2 text-2xl font-bold text-white text-3d-sm font-display">
                 {t('portal_title')}
               </h2>
               <p className="mt-1 text-xs text-slate-100/90">{t('portal_subtitle')}</p>
@@ -179,12 +192,12 @@ export default function ClientPortalModal({ open, onClose }) {
 
             {/* Official Bank, Crypto Wallet & Payoneer Details Banner */}
             {bank && (
-              <div className="mt-5 rounded-2xl border border-emerald-400/35 bg-[#031a2b]/95 p-5 shadow-inner">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
-                  <Building2 className="h-4 w-4 text-sky-300" />
+              <div className="mt-5 rounded-2xl border border-lime-400/35 bg-[#0d140e]/95 p-5 shadow-inner">
+                <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-lime-200">
+                  <Building2 className="w-4 h-4 text-sky-300" />
                   {t('portal_bank_title')}
                 </div>
-                <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 mt-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     { k: 'Bank', v: bank.bankName },
                     { k: 'Account Title', v: bank.accountTitle },
@@ -195,19 +208,19 @@ export default function ClientPortalModal({ open, onClose }) {
                   ].map((item) => (
                     <div
                       key={item.k}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/20 bg-[#052338] px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-lime-400/20 bg-[#101911] px-3 py-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[10px] uppercase text-sky-200/80">{item.k}</div>
-                        <div className="truncate font-semibold text-white">{item.v || '—'}</div>
+                        <div className="font-semibold text-white break-all">{item.v || '—'}</div>
                       </div>
                       {item.copy && item.v && (
                         <button
                           type="button"
                           onClick={() => copyText(item.k, item.v)}
-                          className="shrink-0 rounded-lg border border-emerald-400/35 px-2 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                          className="shrink-0 rounded-lg border border-lime-400/35 px-2 py-1 text-[10px] font-semibold text-lime-200 hover:bg-lime-400/20"
                         >
-                          {copiedField === item.k ? 'Copied' : <Copy className="h-3 w-3" />}
+                          {copiedField === item.k ? 'Copied' : <Copy className="w-3 h-3" />}
                         </button>
                       )}
                     </div>
@@ -215,9 +228,9 @@ export default function ClientPortalModal({ open, onClose }) {
                 </div>
 
                 {/* Crypto Wallet & Payoneer Account */}
-                <div className="mt-4 grid gap-4 border-t border-emerald-400/20 pt-4 md:grid-cols-2">
-                  <div className="rounded-xl border border-emerald-400/25 bg-[#041f32] p-3.5">
-                    <div className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                <div className="grid gap-4 pt-4 mt-4 border-t border-lime-400/20 md:grid-cols-2">
+                  <div className="rounded-xl border border-lime-400/25 bg-[#0e1610] p-3.5">
+                    <div className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-lime-400">
                       <Wallet className="h-3.5 w-3.5" />
                       {isFr ? 'Portefeuille Crypto (USDT / Binance)' : 'Crypto Wallet (USDT TRC20 / Binance)'}
                     </div>
@@ -229,19 +242,19 @@ export default function ClientPortalModal({ open, onClose }) {
                       ].map((item) => (
                         <div
                           key={item.k}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-emerald-400/20 bg-[#031625] px-3 py-1.5"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-lime-400/20 bg-[#090e0a] px-3 py-1.5"
                         >
                           <div className="min-w-0">
-                            <div className="text-[10px] uppercase text-emerald-200/75">{item.k}</div>
-                            <div className="truncate font-mono font-semibold text-white">{item.v || '—'}</div>
+                            <div className="text-[10px] uppercase text-lime-200/75">{item.k}</div>
+                            <div className="font-mono font-semibold text-white break-all">{item.v || '—'}</div>
                           </div>
                           {item.copy && item.v && (
                             <button
                               type="button"
                               onClick={() => copyText(item.k, item.v)}
-                              className="shrink-0 rounded-md border border-emerald-400/35 px-2 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                              className="shrink-0 rounded-md border border-lime-400/35 px-2 py-1 text-[10px] font-semibold text-lime-200 hover:bg-lime-400/20"
                             >
-                              {copiedField === item.k ? 'Copied' : <Copy className="h-3 w-3" />}
+                              {copiedField === item.k ? 'Copied' : <Copy className="w-3 h-3" />}
                             </button>
                           )}
                         </div>
@@ -249,7 +262,7 @@ export default function ClientPortalModal({ open, onClose }) {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-sky-400/25 bg-[#041f32] p-3.5">
+                  <div className="rounded-xl border border-white/15 bg-[#0e1610] p-3.5">
                     <div className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-300">
                       <Globe className="h-3.5 w-3.5" />
                       {isFr ? 'Compte Payoneer' : 'Payoneer Global Account'}
@@ -262,11 +275,11 @@ export default function ClientPortalModal({ open, onClose }) {
                       ].map((item) => (
                         <div
                           key={item.k}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-sky-400/20 bg-[#031625] px-3 py-1.5"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-sky-400/20 bg-[#090e0a] px-3 py-1.5"
                         >
                           <div className="min-w-0">
                             <div className="text-[10px] uppercase text-sky-200/75">{item.k}</div>
-                            <div className="truncate font-mono font-semibold text-white">{item.v || '—'}</div>
+                            <div className="font-mono font-semibold text-white break-all">{item.v || '—'}</div>
                           </div>
                           {item.copy && item.v && (
                             <button
@@ -274,7 +287,7 @@ export default function ClientPortalModal({ open, onClose }) {
                               onClick={() => copyText(item.k, item.v)}
                               className="shrink-0 rounded-md border border-sky-400/35 px-2 py-1 text-[10px] font-semibold text-sky-200 hover:bg-sky-500/20"
                             >
-                              {copiedField === item.k ? 'Copied' : <Copy className="h-3 w-3" />}
+                              {copiedField === item.k ? 'Copied' : <Copy className="w-3 h-3" />}
                             </button>
                           )}
                         </div>
@@ -284,19 +297,19 @@ export default function ClientPortalModal({ open, onClose }) {
                 </div>
 
                 {bank.paymentInstructions && (
-                  <p className="mt-3 text-[11px] text-emerald-100/90">{bank.paymentInstructions}</p>
+                  <p className="mt-3 text-[11px] text-lime-100/90">{bank.paymentInstructions}</p>
                 )}
               </div>
             )}
 
             {/* Mode Switch */}
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 mt-5">
               <button
                 onClick={() => setTab('lookup')}
                 className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                   tab === 'lookup'
                     ? 'btn-3d-pink-blue'
-                    : 'border border-emerald-400/35 bg-[#031a2b] text-white'
+                    : 'border border-lime-400/35 bg-[#0d140e] text-white'
                 }`}
               >
                 {isFr ? 'Vérifier Devis, Factures & Fichiers' : 'Track Quotation, Invoices & Files'}
@@ -306,7 +319,7 @@ export default function ClientPortalModal({ open, onClose }) {
                 className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                   tab === 'direct'
                     ? 'btn-3d-pink-blue'
-                    : 'border border-emerald-400/35 bg-[#031a2b] text-white'
+                    : 'border border-lime-400/35 bg-[#0d140e] text-white'
                 }`}
               >
                 {t('portal_direct_pay')}
@@ -327,7 +340,7 @@ export default function ClientPortalModal({ open, onClose }) {
                           ? 'Entrez votre email client ou numéro de facture (ex: CP-2026-...)'
                           : 'Enter your client email or invoice # (e.g. alex@company.com or CP-2026-...)'
                       }
-                      className="w-full rounded-xl border border-emerald-400/35 bg-[#031826] py-2.5 pr-4 pl-10 text-sm text-white outline-none focus:border-sky-300"
+                      className="w-full rounded-xl border border-lime-400/35 bg-[#0b100b] py-2.5 pr-4 pl-10 text-sm text-white outline-none focus:border-sky-300"
                     />
                   </div>
                   <button
@@ -335,13 +348,13 @@ export default function ClientPortalModal({ open, onClose }) {
                     type="submit"
                     className="btn-3d-pink-blue flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
                   >
-                    {loadingLookup && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {loadingLookup && <Loader2 className="w-4 h-4 animate-spin" />}
                     {t('portal_lookup_btn')}
                   </button>
                 </form>
 
                 {payNotice && (
-                  <div className="rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-200">
+                  <div className="px-4 py-3 text-xs font-semibold border rounded-xl border-lime-400/45 bg-lime-400/15 text-lime-200">
                     {payNotice}
                   </div>
                 )}
@@ -350,25 +363,70 @@ export default function ClientPortalModal({ open, onClose }) {
                   <div className="space-y-5">
                     {/* Sent Quotations */}
                     <div>
-                      <h4 className="mb-2 flex items-center gap-2 font-display text-sm font-bold text-white">
-                        <FileText className="h-4 w-4 text-emerald-300" />
+                      <h4 className="flex items-center gap-2 mb-2 text-sm font-bold text-white font-display">
+                        <FileText className="w-4 h-4 text-lime-400" />
                         {isFr ? `Devis Reçus (${quotations.length})` : `Approved Quotations Sent by PM (${quotations.length})`}
                       </h4>
                       {quotations.length === 0 ? (
-                        <div className="rounded-xl border border-emerald-400/20 bg-[#031826] p-3 text-xs text-slate-300">
+                        <div className="rounded-xl border border-lime-400/20 bg-[#0b100b] p-3 text-xs text-slate-300">
                           {isFr ? 'Aucun devis envoyé pour cet email.' : 'No sent quotations found for this email yet.'}
                         </div>
                       ) : (
                         <div className="space-y-2.5">
                           {quotations.map((q) => (
-                            <div key={q._id} className="rounded-2xl border border-emerald-400/30 bg-[#042033] p-4 text-xs">
+                            <div key={q._id} className="rounded-2xl border border-lime-400/30 bg-[#0c120d] p-4 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-bold text-white">{q.serviceInterest}</span>
-                                <span className="rounded-full bg-emerald-500/25 px-3 py-0.5 font-mono font-bold text-emerald-100">
+                                <span className="rounded-full bg-lime-400/25 px-3 py-0.5 font-mono font-bold text-lime-100">
                                   Budget: ${Number(q.quotedBudget || 0).toLocaleString()} • {q.quotedTimeline}
                                 </span>
                               </div>
                               <p className="mt-2 text-slate-100">{q.quotationDetails || q.details}</p>
+                              {(q.projectMilestones?.length > 0 || q.proposedMilestones?.length > 0) && (
+                                <div className="mt-3 space-y-1.5 border-t border-lime-400/20 pt-2.5">
+                                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-lime-300">
+                                    Agreed Project Milestones (Sequential Escrow Schedule)
+                                  </div>
+                                  {(q.projectMilestones?.length > 0 ? q.projectMilestones : q.proposedMilestones).map((m, idx) => (
+                                    <div
+                                      key={m._id || idx}
+                                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-lime-400/20 bg-[#090e0a] px-3 py-2"
+                                    >
+                                      <div>
+                                        <span className="font-bold text-white">
+                                          #{m.order || idx + 1} {m.title}
+                                        </span>
+                                        <span className="ml-2 font-mono text-[10px] text-slate-300">
+                                          {m.durationDays ? `${m.durationDays} Days` : m.timeline || ''}
+                                          {m.dueDate ? ` • Due ${m.dueDate}` : m.isLocked ? ' • Timer starts after prior paid' : ''}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2 font-mono text-[11px]">
+                                        <span className="font-bold text-lime-300">
+                                          ${Number(m.clientAmount || 0).toLocaleString()}
+                                        </span>
+                                        {m.clientApprovalStatus === 'Approved & Paid' ? (
+                                          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
+                                            Approved &amp; Paid ✓
+                                          </span>
+                                        ) : m.isLocked ? (
+                                          <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">
+                                            Locked (Starts after #{idx} Paid)
+                                          </span>
+                                        ) : m.status === 'Done' || m.clientApprovalStatus === 'Sent to Client' ? (
+                                          <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">
+                                            Ready for Approval &amp; Pay ↓
+                                          </span>
+                                        ) : (
+                                          <span className="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] text-sky-200">
+                                            {m.status || 'Agreed'}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                               <div className="mt-2 font-mono text-[10px] text-sky-200">
                                 Quoted by Founder: {q.quotedByFounderName} • Sent by PM: {q.sentToClientByName}
                               </div>
@@ -380,52 +438,67 @@ export default function ClientPortalModal({ open, onClose }) {
 
                     {/* Invoices */}
                     <div>
-                      <h4 className="mb-2 flex items-center gap-2 font-display text-sm font-bold text-white">
-                        <CreditCard className="h-4 w-4 text-sky-300" />
+                      <h4 className="flex items-center gap-2 mb-2 text-sm font-bold text-white font-display">
+                        <CreditCard className="w-4 h-4 text-sky-300" />
                         {isFr ? `Factures (${invoices.length})` : `Project & Milestone Invoices (${invoices.length})`}
                       </h4>
                       {invoices.length === 0 ? (
-                        <div className="rounded-xl border border-emerald-400/20 bg-[#031826] p-3 text-xs text-slate-300">
+                        <div className="rounded-xl border border-lime-400/20 bg-[#0b100b] p-3 text-xs text-slate-300">
                           {isFr ? 'Aucune facture trouvée.' : 'No invoices found for this lookup.'}
                         </div>
                       ) : (
                         <div className="space-y-3">
                           {invoices.map((inv) => (
-                            <div key={inv._id} className="rounded-2xl border border-sky-400/30 bg-[#042033] p-4 text-xs">
+                            <div key={inv._id} className="rounded-2xl border border-sky-400/30 bg-[#0c120d] p-4 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                  <div className="font-mono font-bold text-emerald-200">
-                                    {inv.invoiceNumber} — {inv.projectTitle}
+                                  <div className="flex flex-wrap items-center gap-2 font-mono font-bold text-lime-200">
+                                    <span>{inv.invoiceNumber} — {inv.projectTitle}</span>
+                                    {inv.invoiceCategory === 'payout' && (
+                                      <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">
+                                        {inv.recipientRole === 'pm' ? 'PM Payout Slip' : 'Developer Payout Slip'} • {inv.recipientName}
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="mt-0.5 text-slate-200">{inv.milestoneTitle}</div>
+                                  {inv.paymentReference && (
+                                    <div className="mt-1 font-mono text-[10px] text-lime-300/90">
+                                      {inv.paymentMethod} • Ref #{inv.paymentReference}
+                                    </div>
+                                  )}
+                                  {inv.slipData && (
+                                    <div className="mt-2">
+                                      <SlipViewerButton slipData={inv.slipData} slipFileName={inv.slipFileName} />
+                                    </div>
+                                  )}
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <div className="text-right">
-                                    <div className="font-display text-lg font-extrabold text-white">
+                                    <div className="text-lg font-extrabold text-white font-display">
                                       ${Number(inv.amount || 0).toLocaleString()}
                                     </div>
-                                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-100">
+                                    <span className="rounded-full bg-lime-400/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-100">
                                       {inv.status}
                                     </span>
                                   </div>
-                                  {inv.status === 'Unpaid' && (
+                                  {inv.status === 'Unpaid' && inv.invoiceCategory !== 'payout' && (
                                     <button
                                       type="button"
                                       onClick={() => setPayingInvoiceId(inv._id)}
                                       className="btn-3d-pink-blue rounded-xl px-3.5 py-2 text-xs font-bold"
                                     >
-                                      {isFr ? 'Soumettre Reçu' : 'Pay Now'}
+                                      {isFr ? 'Soumettre Reçu' : 'Pay Now & Send Slip'}
                                     </button>
                                   )}
                                 </div>
                               </div>
 
                               {payingInvoiceId === inv._id && (
-                                <form onSubmit={submitInvoicePayment} className="mt-3 grid gap-2.5 border-t border-emerald-400/20 pt-3 sm:grid-cols-3">
+                                <form onSubmit={submitInvoicePayment} className="mt-3 grid gap-2.5 border-t border-lime-400/20 pt-3 sm:grid-cols-3">
                                   <select
                                     value={txMethod}
                                     onChange={(e) => setTxMethod(e.target.value)}
-                                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3 py-2 text-xs text-white"
+                                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3 py-2 text-xs text-white"
                                   >
                                     <option>Bank Transfer</option>
                                     <option>SWIFT / Wire</option>
@@ -438,20 +511,29 @@ export default function ClientPortalModal({ open, onClose }) {
                                     placeholder="Bank Transaction / Ref ID *"
                                     value={txRef}
                                     onChange={(e) => setTxRef(e.target.value)}
-                                    className="rounded-xl border border-emerald-400/30 bg-[#031523] px-3 py-2 text-xs text-white"
+                                    className="rounded-xl border border-lime-400/30 bg-[#090d0a] px-3 py-2 text-xs text-white"
                                   />
                                   <input
                                     placeholder="Sender Bank / Note"
                                     value={txNote}
                                     onChange={(e) => setTxNote(e.target.value)}
-                                    className="rounded-xl border border-emerald-400/30 bg-[#031523] px-3 py-2 text-xs text-white"
+                                    className="rounded-xl border border-lime-400/30 bg-[#090d0a] px-3 py-2 text-xs text-white"
                                   />
+                                  <div className="sm:col-span-3">
+                                    <SlipUploader
+                                      theme="site"
+                                      slipData={txSlip.slipData}
+                                      slipFileName={txSlip.slipFileName}
+                                      onChange={setTxSlip}
+                                      label="Attach Payment Slip / Transfer Screenshot (Sent to Agency Desk)"
+                                    />
+                                  </div>
                                   <button
                                     disabled={submittingPay}
                                     type="submit"
-                                    className="btn-3d-pink-blue sm:col-span-3 rounded-xl py-2 text-xs font-bold"
+                                    className="py-2 text-xs font-bold btn-3d-pink-blue sm:col-span-3 rounded-xl"
                                   >
-                                    {submittingPay ? 'Submitting...' : 'Confirm & Submit Bank Payment Receipt'}
+                                    {submittingPay ? 'Submitting...' : 'Confirm & Send Payment Receipt Slip'}
                                   </button>
                                 </form>
                               )}
@@ -463,18 +545,18 @@ export default function ClientPortalModal({ open, onClose }) {
 
                     {/* Delivered Source Files */}
                     <div>
-                      <h4 className="mb-2 flex items-center gap-2 font-display text-sm font-bold text-white">
-                        <FolderGit2 className="h-4 w-4 text-emerald-300" />
+                      <h4 className="flex items-center gap-2 mb-2 text-sm font-bold text-white font-display">
+                        <FolderGit2 className="w-4 h-4 text-lime-400" />
                         {isFr ? `Fichiers Sources Livrés (${deliverables.length})` : `Delivered Source Files (${deliverables.length})`}
                       </h4>
                       {deliverables.length === 0 ? (
-                        <div className="rounded-xl border border-emerald-400/20 bg-[#031826] p-3 text-xs text-slate-300">
+                        <div className="rounded-xl border border-lime-400/20 bg-[#0b100b] p-3 text-xs text-slate-300">
                           {isFr ? 'Aucun fichier source livré pour le moment.' : 'No source files delivered for this email yet.'}
                         </div>
                       ) : (
                         <div className="space-y-2.5">
                           {deliverables.map((d) => (
-                            <div key={d._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-[#042033] p-4 text-xs">
+                            <div key={d._id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lime-400/30 bg-[#0c120d] p-4 text-xs">
                               <div>
                                 <div className="font-bold text-white">
                                   {d.projectTitle} — {d.fileName}
@@ -513,9 +595,9 @@ export default function ClientPortalModal({ open, onClose }) {
                 )}
               </div>
             ) : directDone ? (
-              <div className="mt-6 rounded-2xl border border-emerald-400/35 bg-emerald-500/15 p-8 text-center">
-                <CheckCircle2 className="mx-auto h-12 w-12 text-sky-300" />
-                <h3 className="mt-3 font-display text-xl font-bold text-white">
+              <div className="p-8 mt-6 text-center border rounded-2xl border-lime-400/35 bg-lime-400/15">
+                <CheckCircle2 className="w-12 h-12 mx-auto text-sky-300" />
+                <h3 className="mt-3 text-xl font-bold text-white font-display">
                   {isFr ? 'Paiement Soumis avec Succès' : 'Payment Receipt Submitted'}
                 </h3>
                 <p className="mt-2 text-xs text-slate-100">
@@ -525,7 +607,7 @@ export default function ClientPortalModal({ open, onClose }) {
                 </p>
                 <button
                   onClick={() => setDirectDone(false)}
-                  className="btn-3d-pink-blue mt-5 rounded-xl px-5 py-2 text-xs font-bold"
+                  className="px-5 py-2 mt-5 text-xs font-bold btn-3d-pink-blue rounded-xl"
                 >
                   {isFr ? 'Nouveau Paiement' : 'Submit Another Payment'}
                 </button>
@@ -538,7 +620,7 @@ export default function ClientPortalModal({ open, onClose }) {
                     placeholder="Your Full Name *"
                     value={directForm.clientName}
                     onChange={(e) => setDirectForm({ ...directForm, clientName: e.target.value })}
-                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
                   />
                   <input
                     required
@@ -546,7 +628,7 @@ export default function ClientPortalModal({ open, onClose }) {
                     placeholder="Your Email *"
                     value={directForm.clientEmail}
                     onChange={(e) => setDirectForm({ ...directForm, clientEmail: e.target.value })}
-                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
                   />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -555,7 +637,7 @@ export default function ClientPortalModal({ open, onClose }) {
                     placeholder="Project / Quotation Name *"
                     value={directForm.projectTitle}
                     onChange={(e) => setDirectForm({ ...directForm, projectTitle: e.target.value })}
-                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
                   />
                   <input
                     required
@@ -563,12 +645,12 @@ export default function ClientPortalModal({ open, onClose }) {
                     placeholder="Amount Paid (USD) *"
                     value={directForm.amount}
                     onChange={(e) => setDirectForm({ ...directForm, amount: e.target.value })}
-                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
                   />
                   <select
                     value={directForm.paymentMethod}
                     onChange={(e) => setDirectForm({ ...directForm, paymentMethod: e.target.value })}
-                    className="rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none"
+                    className="rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none"
                   >
                     <option>Bank Transfer</option>
                     <option>SWIFT / International Wire</option>
@@ -582,24 +664,42 @@ export default function ClientPortalModal({ open, onClose }) {
                   placeholder="Bank Transaction / Receipt Reference ID *"
                   value={directForm.paymentReference}
                   onChange={(e) => setDirectForm({ ...directForm, paymentReference: e.target.value })}
-                  className="w-full rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                  className="w-full rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
                 />
                 <textarea
                   rows={2}
                   placeholder="Optional sender bank name or transfer note..."
                   value={directForm.paymentProofNote}
                   onChange={(e) => setDirectForm({ ...directForm, paymentProofNote: e.target.value })}
-                  className="w-full rounded-xl border border-emerald-400/30 bg-[#031826] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                  className="w-full rounded-xl border border-lime-400/30 bg-[#0b100b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+                />
+                <SlipUploader
+                  theme="site"
+                  slipData={directForm.slipData}
+                  slipFileName={directForm.slipFileName}
+                  onChange={({ slipData, slipFileName }) =>
+                    setDirectForm({ ...directForm, slipData, slipFileName })
+                  }
+                  label="Attach Payment Slip / Receipt Screenshot"
                 />
                 <button
                   disabled={submittingPay}
                   type="submit"
-                  className="btn-3d-pink-blue flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+                  className="flex items-center justify-center w-full gap-2 py-3 text-sm font-bold btn-3d-pink-blue rounded-xl disabled:opacity-60"
                 >
-                  {submittingPay ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {submittingPay ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {isFr ? 'Confirmer le Paiement' : 'Submit Payment Confirmation'}
                 </button>
               </form>
+            )}
+
+            {portalError && (
+              <div
+                role="alert"
+                className="sticky bottom-0 mt-4 rounded-xl border border-rose-400/60 bg-[#3b0d16] px-4 py-3 text-xs font-semibold text-rose-100"
+              >
+                {portalError}
+              </div>
             )}
           </motion.div>
         </motion.div>

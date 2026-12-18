@@ -143,28 +143,106 @@ function matchesQuery(item, query = {}) {
   });
 }
 
+const normalizeDoc = (doc) => {
+  if (!doc) return null;
+  return { ...doc, _id: String(doc._id) };
+};
+
+// Old local records use ids like "usr_owner_1", which MongoDB rejects (it needs an ObjectId).
+// The same old id always becomes the same ObjectId, so running the import twice never duplicates.
+function toObjectIdHex(id) {
+  const value = String(id);
+  return /^[a-f0-9]{24}$/i.test(value)
+    ? value
+    : crypto.createHash('md5').update(value).digest('hex').slice(0, 24);
+}
+
+function remapIds(value, idMap) {
+  if (typeof value === 'string') return idMap.get(value) || value;
+  if (Array.isArray(value)) return value.map((v) => remapIds(v, idMap));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, remapIds(v, idMap)]));
+  }
+  return value;
+}
+
+// First run on an empty MongoDB: copy the current panel data (server/data/db.json) into it
+async function importLocalDataIntoMongo() {
+  const source = ensureLocalDb();
+  const idMap = new Map();
+  for (const key of Object.keys(modelMap)) {
+    for (const item of source[key] || []) idMap.set(item._id, toObjectIdHex(item._id));
+  }
+  // Users go last: if anything fails midway, the next start sees 0 users and simply retries
+  const order = [...Object.keys(modelMap).filter((k) => k !== 'users'), 'users'];
+  for (const key of order) {
+    const Model = modelMap[key];
+    const operations = [];
+    for (const item of source[key] || []) {
+      const doc = new Model(remapIds(item, idMap));
+      const error = doc.validateSync();
+      if (error) {
+        console.warn(`Skipped invalid ${key} record during import: ${error.message}`);
+        continue;
+      }
+      const { _id, ...fields } = doc.toObject();
+      operations.push({
+        updateOne: { filter: { _id }, update: { $setOnInsert: fields }, upsert: true },
+      });
+    }
+    // Uses the raw collection so that already-hashed passwords are not hashed a second time
+    if (operations.length > 0) await Model.collection.bulkWrite(operations);
+  }
+}
+
 export async function ensureSeededMongo() {
   if (!isMongoConnected()) return;
   const userCount = await User.countDocuments();
   if (userCount === 0) {
-    // Insert raw hashed passwords directly via insertMany to avoid double-hashing pre-save hook
-    await User.insertMany(seedUsers);
-    await Service.insertMany(seedServices);
-    await Project.insertMany(seedProjects);
-    await Task.insertMany(seedTasks);
-    await Lead.insertMany(seedLeads);
-    await Activity.insertMany(seedActivities);
-    await Portfolio.insertMany(seedPortfolios);
-    await BankSetting.insertMany(seedBankSettings);
+    await importLocalDataIntoMongo();
     console.log('🌱 Seeded MongoDB with initial CodePulse data');
+  } else {
+    const bankCount = await BankSetting.countDocuments();
+    if (bankCount === 0 && seedBankSettings.length) {
+      await BankSetting.insertMany(seedBankSettings.map(({ _id, ...rest }) => rest));
+    }
   }
+}
+
+// Big base64 uploads. Lists only need to know that a file exists, not its contents.
+const HEAVY_FIELDS = { deliverables: 'fileData', invoices: 'slipData' };
+
+async function findWithoutFileContents(Model, field, query, sortField) {
+  const [docs, withFile, withImage] = await Promise.all([
+    Model.find(query).select(`-${field}`).sort(sortField).lean(),
+    Model.distinct('_id', { [field]: /^data:/ }),
+    Model.distinct('_id', { [field]: /^data:image\// }),
+  ]);
+  const files = new Set(withFile.map(String));
+  const images = new Set(withImage.map(String));
+  return docs.map((doc) => {
+    const item = normalizeDoc(doc);
+    const marker = images.has(item._id) ? 'data:image/' : 'data:';
+    return { ...item, [field]: files.has(item._id) ? marker : '' };
+  });
+}
+
+// The panels receive a download link instead of the file. If a form sends that link back,
+// it must not overwrite the real file.
+function dropFileLinks(collection, payload) {
+  const field = HEAVY_FIELDS[collection];
+  if (field && String(payload[field] || '').startsWith('/api/files/')) delete payload[field];
 }
 
 export const store = {
   async find(collection, query = {}, sortField = '-createdAt') {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
-      return Model.find(query).sort(sortField).lean();
+      if (HEAVY_FIELDS[collection]) {
+        return findWithoutFileContents(Model, HEAVY_FIELDS[collection], query, sortField);
+      }
+      const docs = await Model.find(query).sort(sortField).lean();
+      return docs.map(normalizeDoc);
     }
     const db = ensureLocalDb();
     const list = (db[collection] || []).filter((item) => matchesQuery(item, query));
@@ -181,7 +259,12 @@ export const store = {
   async findById(collection, id) {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
-      return Model.findById(id).lean();
+      try {
+        const doc = await Model.findById(id).lean();
+        return normalizeDoc(doc);
+      } catch {
+        return null;
+      }
     }
     const db = ensureLocalDb();
     return (db[collection] || []).find((item) => item._id === id) || null;
@@ -190,7 +273,8 @@ export const store = {
   async findOne(collection, query = {}) {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
-      return Model.findOne(query).lean();
+      const doc = await Model.findOne(query).lean();
+      return normalizeDoc(doc);
     }
     const db = ensureLocalDb();
     return (db[collection] || []).find((item) => matchesQuery(item, query)) || null;
@@ -199,8 +283,10 @@ export const store = {
   async create(collection, data) {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
-      const doc = await Model.create(data);
-      return doc.toObject();
+      const payload = { ...data };
+      delete payload._id;
+      const doc = await Model.create(payload);
+      return normalizeDoc(doc.toObject());
     }
     const db = ensureLocalDb();
     const payload = { ...data };
@@ -223,17 +309,25 @@ export const store = {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
       const payload = { ...updates };
+      delete payload._id;
+      delete payload.createdAt;
+      delete payload.updatedAt;
+      delete payload.__v;
+      dropFileLinks(collection, payload);
       if (collection === 'users' && payload.password) {
         payload.password = bcrypt.hashSync(payload.password, 10);
       } else if (collection === 'users') {
         delete payload.password;
       }
-      return Model.findByIdAndUpdate(id, payload, { new: true, runValidators: true }).lean();
+      const doc = await Model.findByIdAndUpdate(id, payload, { new: true, runValidators: true }).lean();
+      return normalizeDoc(doc);
     }
     const db = ensureLocalDb();
     const idx = (db[collection] || []).findIndex((item) => item._id === id);
     if (idx === -1) return null;
     const payload = { ...updates };
+    delete payload._id;
+    dropFileLinks(collection, payload);
     if (collection === 'users' && payload.password) {
       payload.password = bcrypt.hashSync(payload.password, 10);
     } else if (collection === 'users') {
@@ -251,7 +345,12 @@ export const store = {
   async deleteById(collection, id) {
     if (isMongoConnected()) {
       const Model = modelMap[collection];
-      return Model.findByIdAndDelete(id).lean();
+      try {
+        const doc = await Model.findByIdAndDelete(id).lean();
+        return normalizeDoc(doc);
+      } catch {
+        return null;
+      }
     }
     const db = ensureLocalDb();
     const idx = (db[collection] || []).findIndex((item) => item._id === id);
